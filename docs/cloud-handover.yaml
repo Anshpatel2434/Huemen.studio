@@ -1,0 +1,210 @@
+# =============================================================================
+# Huemen.studio - cloud handover / runbook
+# One file a developer (or a cloud agent) can read to understand the project,
+# connect to its services, run and test it, and redeploy.
+#
+# SECRETS POLICY (read this first):
+#   The actual secret VALUES (API keys, database passwords, AUTH_SECRET, etc.)
+#   are deliberately NOT written in this file. A file like this gets copied,
+#   pasted and shared, and live keys must never travel that way.
+#   Every secret below is listed by NAME, with WHERE the live value lives and
+#   HOW to create or rotate it. To get the real values, pull them from Vercel:
+#       vercel link           # pick the huemen-studio project
+#       vercel env pull .env  # writes the live values into a local .env
+#   That .env is git-ignored. Never commit it.
+# =============================================================================
+
+project:
+  name: Huemen.studio
+  one_liner: >
+    Multi-tenant "personal-brand OS", white-labelled to The Brand Professor
+    (client: Sahil Gandhi). A brand is defined once per workspace and every
+    post, carousel and image is generated from that stored brand context.
+  status: Live in production.
+  live_url: https://huemenstudio.vercel.app
+  health_check: https://huemenstudio.vercel.app/api/health   # returns {"ok":true}
+
+the_big_idea: >
+  Brand context (brand_profiles + voice_guides + visual_identities) is stored
+  server-side and injected into every generation through ONE versioned context
+  builder, so nobody re-briefs the model from scratch. Two invariants must
+  never break: (1) tenant isolation enforced in Postgres with Row-Level
+  Security on every table - two workspaces can never see each other's data;
+  (2) one context builder, called by every module. See AGENTS.md in the repo.
+
+stack:
+  frontend_backend: Next.js 16 (App Router, server actions, streaming) + TypeScript + Tailwind
+  node: ">=20 (developed on 24.x)"
+  database: Postgres with Row-Level Security (hosted on Supabase)
+  jobs: Postgres-backed job queue (QUEUE_DRIVER=pg); slow work (pictures, batches) runs there
+  storage: files kept in Postgres for now (STORAGE_DRIVER=pg); S3/Supabase bucket is the upgrade
+  text_ai: Groq (OpenAI-compatible) - gpt-oss-120b (strong) + gpt-oss-20b (cheap), vision qwen3.8-27b, whisper for transcription
+  image_ai: Runpod public endpoints - qwen-image-t2i (draw), qwen-image-edit (edit), google-nano-banana-2-edit (extend/erase)
+  auth: passwordless email-link by design; this deploy uses PASSWORD sign-in (no mail service wired yet)
+
+where_everything_lives:
+  github:
+    repo: https://github.com/Anshpatel2434/Huemen.studio
+    live_branch: deploy-vercel   # this is the branch that is deployed; main is upstream's
+    note: Huemen.studio deploys from the deploy-vercel branch, not main.
+  hosting_vercel:
+    account: huemanstudiotech@gmail.com   # Huemen's own Vercel account ("northstar" type)
+    scope_id: team_<VERCEL_TEAM_ID>
+    project: huemen-studio
+    project_id: prj_<VERCEL_PROJECT_ID>
+    region: dub1 (Dublin - next to the database in Ireland)
+    cli_gotcha: >
+      On this account `vercel whoami` / `vercel project ls` can return
+      "Not authorized" with no scope. Always pass the scope explicitly:
+      --scope team_<VERCEL_TEAM_ID>
+  database_supabase:
+    project_ref: chpacvnuwrxmbvshicfs
+    region: eu-west-1 (Ireland)
+    pooler_host: aws-1-eu-west-1.pooler.supabase.com
+    app_connection: "transaction pooler, port 6543, user huemen_app.<ref>"   # DATABASE_URL
+    admin_connection: "session pooler, port 5432, user postgres.<ref>"       # DATABASE_ADMIN_URL (migrations only)
+    note: Do NOT use the direct db.<ref>.supabase.co host - it is IPv6-only and fails from most networks.
+
+# -----------------------------------------------------------------------------
+# ENVIRONMENT VARIABLES
+# Config (non-secret) values are shown as-is. Secrets show where/how only.
+# All of these are already set on the Vercel project (Production scope).
+# -----------------------------------------------------------------------------
+environment:
+
+  secrets:   # live value NOT here - pull from Vercel (vercel env pull) or regenerate
+    GROQ_API_KEY:
+      purpose: Groq text, vision and Whisper transcription.
+      live_value_at: Vercel env (Production) and the local .env.vercel on the dev PC.
+      how_to_create: >
+        console.groq.com -> API Keys -> Create API Key. Free tier throttles
+        (about 8k tokens/min + a daily cap); move to a paid plan for real use.
+    RUNPOD_API_KEY:
+      purpose: Runpod public image endpoints (draw / edit / extend / erase).
+      live_value_at: Vercel env (Production) and local .env.vercel.
+      how_to_create: runpod.io -> Settings -> API Keys -> + API Key (read/write). Pay-per-call.
+    DATABASE_URL:
+      purpose: App's own DB connection (role huemen_app, transaction pooler :6543).
+      live_value_at: Vercel env (Production). Format postgresql://huemen_app.<ref>:<app-password>@aws-1-eu-west-1.pooler.supabase.com:6543/postgres
+      how_to_create: >
+        Supabase -> Project Settings -> Database -> Connection pooling (Transaction, 6543).
+        The huemen_app role and its password are created by the migration bootstrap
+        (DATABASE_APP_PASSWORD); the role name is huemen_app.<project-ref>.
+    DATABASE_ADMIN_URL:
+      purpose: Admin connection used ONLY to run migrations (role postgres, session pooler :5432).
+      live_value_at: Vercel env (Production) / local .env.supabase on the dev PC.
+      how_to_create: Supabase -> Project Settings -> Database -> Session pooler (5432), user postgres.<ref>, the project's DB password.
+    DATABASE_APP_PASSWORD:
+      purpose: Password for the huemen_app role; set once when migrations bootstrap the role.
+      live_value_at: Vercel env (Production) / local .env.supabase.
+      how_to_create: Any strong random string; node -e "console.log(require('crypto').randomBytes(24).toString('hex'))". Used inside DATABASE_URL too.
+    AUTH_SECRET:
+      purpose: Signs session cookies and the one-time sign-in / invite links.
+      live_value_at: Vercel env (Production).
+      how_to_create: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))". Changing it signs everyone out.
+    CRON_SECRET:
+      purpose: Protects GET /api/cron (the daily job runner) from public calls.
+      live_value_at: Vercel env (Production).
+      how_to_create: node -e "console.log(require('crypto').randomBytes(24).toString('hex'))". Sent by Vercel Cron as Authorization Bearer.
+    CONNECTIONS_KEY:
+      purpose: Seals stored third-party tokens (Google/Gmail); unused on this deploy but required.
+      live_value_at: Vercel env (Production).
+      how_to_create: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))".
+
+  config:   # not secret - these exact values are what production runs
+    APP_URL: https://huemenstudio.vercel.app      # must match the live URL; used for invite links
+    NODE_ENV: production
+    AUTH_DRIVER: email                            # email-link flow; password form is layered on top
+    AUTH_PASSWORD_SIGNIN: "true"                  # stopgap: sign in with email+password (no mail service yet)
+    MAIL_PROVIDER: log                            # no outbound email; invites are shared by copied link
+    STORAGE_DRIVER: pg                            # files in Postgres (migration 0027); switch to s3 later
+    STORAGE_SIGNED_URL_TTL_SECONDS: "300"
+    QUEUE_DRIVER: pg
+    DATABASE_POOL_MAX: "2"
+    AI_TEXT_PROVIDER: groq
+    AI_TEXT_MODEL_STRONG: openai/gpt-oss-120b
+    AI_TEXT_MODEL_CHEAP: openai/gpt-oss-20b
+    AI_TEXT_EFFORT_STRONG: medium
+    AI_TEXT_EFFORT_CHEAP: low
+    AI_TEXT_FALLBACKS: default
+    AI_TEXT_TIMEOUT_MS: "120000"
+    AI_VISION_MODEL: qwen/qwen3.8-27b
+    AI_TRANSCRIBE_PROVIDER: groq
+    AI_TRANSCRIBE_MODEL: whisper-large-v3-turbo
+    AI_IMAGE_PROVIDER: runpod
+    AI_IMAGE_MODEL: qwen-image-t2i
+    AI_IMAGE_EDIT_MODEL: qwen-image-edit
+    AI_IMAGE_EXTEND_MODEL: google-nano-banana-2-edit
+    AI_IMAGE_ERASE_MODEL: google-nano-banana-2-edit
+    AI_CUTOUT_PROVIDER: "off"                     # Remove-background runtime is >250MB, too big for Vercel; off here
+    AI_PROVIDER_NO_TRAINING: "true"               # providers set to no-training (client data never trains models)
+    OPENUI_TELEMETRY_DISABLED: "1"
+    HIDE_MOCK_BADGE: "1"
+
+# -----------------------------------------------------------------------------
+# RUN IT
+# -----------------------------------------------------------------------------
+run_locally: |
+  # Prereqs: Node >=20, Docker (for a local Postgres), the Vercel CLI, git.
+  git clone https://github.com/Anshpatel2434/Huemen.studio
+  cd Huemen.studio
+  git checkout deploy-vercel
+  npm install
+  cp .env.example .env            # then fill values (see environment: above)
+  npm run db:up                   # starts local Postgres in Docker
+  npm run db:migrate              # applies migrations 0001..0028
+  npm run db:seed                 # owner org + demo data (local only)
+  npm run dev                     # http://localhost:3120  (AUTH_DRIVER=dev shows one-click sign-in)
+
+connect_to_the_cloud_db: |
+  # To run/migrate/inspect against the LIVE Supabase DB from a laptop, point a
+  # temporary env file at it and use DOTENV_CONFIG_PATH. NEVER run db:reset on it.
+  #   .env.supabase holds DATABASE_ADMIN_URL (migrations) + DATABASE_URL (app).
+  DOTENV_CONFIG_PATH=.env.supabase npm run db:migrate     # apply new migrations to the cloud DB
+  # quick read without the app:
+  #   node -e "const {Client}=require('pg');const c=new Client({connectionString:process.env.DB});c.connect().then(async()=>{console.log((await c.query('select count(*) from tenants')).rows);await c.end()})"
+
+deploy: |
+  # Deploys from the local working tree on the deploy-vercel branch.
+  vercel link --yes --project huemen-studio --scope team_<VERCEL_TEAM_ID>
+  vercel deploy --prod --yes --scope team_<VERCEL_TEAM_ID>
+  # vercel.json pins framework=nextjs, region dub1, the daily cron, and the
+  # clean alias huemenstudio.vercel.app (kept on every prod deploy).
+  # If the CLI drops with ECONNRESET mid-build, the build still runs server-side:
+  #   vercel inspect <deployment-url> --wait --scope team_<VERCEL_TEAM_ID>
+
+test_end_to_end: |
+  # A real client flow (do it in a THROWAWAY workspace, then delete it, so real
+  # workspaces stay clean):
+  #   1. Sign in (admin) -> Settings > Workspaces: create a workspace, invite a client,
+  #      press Copy link, open the link, choose a password, land in onboarding.
+  #   2. Create a piece -> Ideate (pick a format) -> Content -> "Draft it"  (Groq text).
+  #   3. Visual -> "Generate visuals" -> "Add a picture"                    (Runpod image).
+  #   4. Picture tools: Comment on a spot, Markup, Erase, Resize, Download PNG.
+  #   5. Export: Markdown + PDF.
+  # Health only: curl https://huemenstudio.vercel.app/api/health  -> {"ok":true}
+
+accounts:
+  note: >
+    Four logins exist on the live DB (admin + Sahil's brand workspace + two
+    spare client workspaces). Passwords are handed over separately on the
+    access sheet (deploy/Huemen-access.pdf) - never in the repo.
+  reset_a_password: DOTENV_CONFIG_PATH=.env.vercel npx tsx scripts/set-password.ts <email>
+  invite_someone: Sign in as admin -> Settings > Workspaces -> invite email -> Copy link -> send it.
+
+known_limits_and_stopgaps:
+  - Sign-in is email+password because no mail service is wired. To switch to one-click links, set MAIL_PROVIDER=resend + RESEND_API_KEY + MAIL_FROM on a verified domain, keep AUTH_DRIVER=email.
+  - Files live in Postgres (fine for a few hundred pictures on the free Supabase tier). To move to a bucket, set STORAGE_DRIVER=s3 + STORAGE_S3_* and copy existing rows over.
+  - Remove-background is OFF on Vercel (its 294MB runtime exceeds Vercel's 250MB function limit). It works on a normal Node host with AI_CUTOUT_PROVIDER=onnx.
+  - Groq free tier throttles; a busy client needs a paid Groq plan (or a separate AI_VISION_API_KEY).
+
+security:
+  - The Groq/Runpod keys and the DB password were shared in chat during setup - ROTATE all three, then update them in Vercel and redeploy.
+  - Never commit .env, .env.vercel, .env.supabase, or deploy/Huemen-access.pdf. .gitignore covers the env files.
+  - Keys belong in Vercel's Environment Variables, never in the repo or this file.
+
+read_next_in_repo:
+  - AGENTS.md                         # what the product is + the two invariants
+  - docs/deploy-first-client.md       # how this exact deploy differs (password sign-in, pg storage, off cutout)
+  - docs/run-like-ours.md             # the exact model settings used in the working run
+  - vercel.json                       # framework, region, cron, production alias
