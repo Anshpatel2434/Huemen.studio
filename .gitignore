@@ -53,3 +53,10 @@ Relume_images/
 
 # Model files fetched by `npm run models:fetch` (Remove background). Never committed.
 /models/
+
+# Handover bundles: live keys, shared out of band. Never committed.
+huemen-handover/
+*-handover/
+*.env
+!.env.example
+deploy/Huemen-access.pdf
