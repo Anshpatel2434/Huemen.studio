@@ -84,19 +84,3 @@ until they have uploaded five pieces.
 "Twice, then the person" is built and tested but wired to nothing, because the
 count has to live somewhere. We think a person's own edit should not count as
 one of the Judge's two tries.
-
----
-
-## Two things worth knowing
-
-**Your LinkedIn finding is confirmed.** We found the same independently:
-posting cannot run unattended, and a member's own posts cannot be read back
-through the connection. Treat LinkedIn automation as needing a partnership, not
-a sprint. Our LinkedIn capability is behind a flag that is off by default.
-
-**We were wrong about visuals, and your file corrected us.** We had read "the
-visual is very weak" as needing a better image model. Your
-`how-visuals-are-made.md` says visuals are written as code and rendered, never
-generated as pictures, and a picture model is optional and banned for words,
-logos, numbers and charts. Our HTML-and-CSS artboards were already right. What
-was missing is the design system and the infographics — and the renderer.
