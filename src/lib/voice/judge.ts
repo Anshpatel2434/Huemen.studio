@@ -18,6 +18,7 @@
  * under "On brand", the same way a must-fix finding from the code does.
  */
 import type { JudgeResult, LineFinding } from "@/lib/ai/tasks";
+import { QUESTIONS, QUESTION_TEXT, type Answer, type QuestionKey } from "@/lib/ai/tasks";
 import { type VoiceIssue } from "./check";
 import { ANTI_AI_PHRASES } from "./platforms";
 import { CLAIM_MESSAGE, unsupportedClaims, type UnsupportedClaim } from "./facts";
@@ -194,4 +195,93 @@ export class UnsupportedRewriteError extends Error {
     this.claims = claims;
     this.rewrite = rewrite;
   }
+}
+
+// ---- the five questions (his 02-judge/the-judge.md) ------------------------
+
+/**
+ * An answer after the code has vetted it. `evidenceMissing` records that the
+ * model claimed a quote the piece does not contain, which is why the answer was
+ * demoted — the person should be able to see that happened rather than find a
+ * silent "cannot judge".
+ */
+export type VettedAnswer = Answer & { evidenceMissing?: boolean; notAsked?: boolean };
+
+/**
+ * The five answers, vetted. Four rules, all from his file, all enforced here
+ * rather than trusted to the model:
+ *
+ *  1. "An answer without evidence is not an answer." A yes or no whose
+ *     piece-side quote is not really in the piece becomes cannot_judge.
+ *  2. "A fail names the change." A no with no named change is not a usable
+ *     finding, so it also becomes cannot_judge.
+ *  3. "A piece that is not true is not checked for voice." A no on `true`
+ *     stops the rest: they come back marked notAsked, not answered.
+ *  4. Exactly five, in order, one per question. A missing one is cannot_judge,
+ *     a duplicate is dropped.
+ */
+export function vetAnswers(piece: string, answers: Answer[] | null | undefined): VettedAnswer[] {
+  const whole = squash(piece).toLowerCase();
+  const byKey = new Map<QuestionKey, Answer>();
+  for (const a of answers ?? []) if (!byKey.has(a.question)) byKey.set(a.question, a);
+
+  const vetted = QUESTIONS.map((question): VettedAnswer => {
+    const a = byKey.get(question);
+    if (!a)
+      return { question, answer: "cannot_judge", fromPiece: "", fromBrain: "", because: "This question came back unanswered.", change: "" };
+
+    const quote = a.fromPiece.trim().replace(/^["“'‘]+|["”'’]+$/g, "");
+    const cannot = (because: string, evidenceMissing = false): VettedAnswer => ({
+      ...a,
+      answer: "cannot_judge",
+      fromPiece: "",
+      because,
+      change: "",
+      ...(evidenceMissing ? { evidenceMissing: true } : {}),
+    });
+
+    if (a.answer === "cannot_judge") return { ...a, fromPiece: "", change: "" };
+    // 1. The evidence has to be in the piece.
+    if (!quote || !whole.includes(squash(quote).toLowerCase()))
+      return cannot("The evidence for this answer is not in the piece, so it does not stand.", true);
+    // 2. A no has to name the change.
+    if (a.answer === "no" && !a.change.trim())
+      return cannot("This came back as a no with no change named, so it is not a usable finding.");
+    return { ...a, fromPiece: quote, change: a.answer === "yes" ? "" : a.change.trim() };
+  });
+
+  // 3. Not true, not checked for voice.
+  const untrue = vetted[0].question === "true" && vetted[0].answer === "no";
+  if (!untrue) return vetted;
+  return vetted.map((a, i) =>
+    i === 0
+      ? a
+      : { ...a, answer: "cannot_judge" as const, fromPiece: "", change: "", notAsked: true, because: "Not asked: the piece is not true yet, and a piece that is not true is not checked for voice." },
+  );
+}
+
+/** Whether the piece can go to the person: no outstanding no. */
+export const judgePassed = (answers: VettedAnswer[]): boolean => !answers.some((a) => a.answer === "no");
+
+/**
+ * "Twice, then the person." After two failed returns the piece goes to them
+ * with the problem stated plainly, rather than looping.
+ */
+export const RETURN_LIMIT = 2;
+export const canReturnAgain = (returnsSoFar: number): boolean => returnsSoFar < RETURN_LIMIT;
+
+/**
+ * What the person sees. Not the form — "the person gets the piece and three
+ * lines: what it is built on, what was assumed, what is missing."
+ */
+export function handOver(answers: VettedAnswer[], builtOn: string[]): { builtOn: string; assumed: string; missing: string } {
+  const noes = answers.filter((a) => a.answer === "no");
+  const cannot = answers.filter((a) => a.answer === "cannot_judge" && !a.notAsked);
+  return {
+    builtOn: builtOn.length ? builtOn.join(", ") : "Nothing on file yet.",
+    assumed: noes.length ? noes.map((a) => a.change).join(" ") : "Nothing that needed assuming.",
+    missing: cannot.length
+      ? cannot.map((a) => QUESTION_TEXT[a.question].replace(/\?$/, "")).join(", ") + " — not enough on file to say."
+      : "Nothing missing.",
+  };
 }

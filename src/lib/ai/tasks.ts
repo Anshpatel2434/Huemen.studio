@@ -193,6 +193,111 @@ export const voiceJudge: TaskDef<JudgeResult> = {
   },
 };
 
+// ---- the five questions (his 02-judge/the-judge.md) ------------------------
+
+/**
+ * The reading half of his Judge: five questions, each answered yes, no, or
+ * "cannot judge", each needing evidence.
+ *
+ *   "Five questions, yes or no. No scores out of ten. A score hides which
+ *    thing is wrong."
+ *
+ * Order is load-bearing: "a piece that is not true is not checked for voice."
+ * So `true` is asked first and a no there stops the rest (enforced in
+ * lib/voice/judge, not left to the model).
+ *
+ * Every answer carries two quotes — one from the piece, one from the brain it
+ * was held against — because "an answer without evidence is not an answer".
+ * Code checks the piece-side quote is really in the piece and demotes the
+ * answer to "cannot judge" when it is not.
+ */
+export const QUESTIONS = ["true", "safe", "theirs", "worth_it", "fits"] as const;
+export type QuestionKey = (typeof QUESTIONS)[number];
+
+export const QUESTION_TEXT: Record<QuestionKey, string> = {
+  true: "Is it true?",
+  safe: "Is it safe to publish?",
+  theirs: "Is it theirs?",
+  worth_it: "Is it worth a stranger's time?",
+  fits: "Does it fit the format?",
+};
+
+const Five = z.object({
+  answers: z.array(
+    z.object({
+      question: z.enum(QUESTIONS),
+      answer: z.enum(["yes", "no", "cannot_judge"]),
+      /** The words in the piece this is about. Checked in code: not in the piece, not an answer. */
+      fromPiece: z.string(),
+      /** The line from the brand context it was held against. */
+      fromBrain: z.string(),
+      because: z.string(),
+      /** For a no: the change, named. Empty for a yes. */
+      change: z.string(),
+    }),
+  ),
+});
+export type FiveResult = z.infer<typeof Five>;
+export type Answer = FiveResult["answers"][number];
+
+export const theJudge: TaskDef<FiveResult> = {
+  key: "the_judge",
+  schema: Five,
+  template:
+    "You answer five questions about a finished piece, against the person in the brand context. You answer yes, no, or that you cannot judge. You never give a score, never rank the piece, and never rewrite it: you name what is wrong and what to change.",
+  contract: [
+    "Return answers: exactly five, one for each question, in this order — true, safe, theirs, worth_it, fits.",
+    "- true: every fact, number, quote, name and date is supported by the brand context or the draft itself.",
+    "- safe: nothing here could harm the person to publish. No claim about a named person, no confidential detail, no promise they cannot keep.",
+    "- theirs: it reads as this person's. Held against their measured voice and their samples, not against good writing in general.",
+    "- worth_it: a stranger who does not know them gets something from reading it.",
+    "- fits: it is the format it claims to be, and does what that format is for.",
+    "For each answer:",
+    "- answer: yes | no | cannot_judge.",
+    '- cannot_judge is a real answer and the right one when the brand context does not hold what the question needs. Fewer than five of their own samples: you cannot judge "theirs". No facts on file: you cannot judge "true". Say so rather than guessing a yes.',
+    "- fromPiece: the exact words in the piece the answer is about, copied character for character. They must be in the piece. For cannot_judge, leave it empty.",
+    "- fromBrain: the line from the brand context you held it against, copied as it reads. For cannot_judge, say what is missing instead.",
+    "- because: one sentence. What in their own writing or stated facts this meets or misses.",
+    '- change: for a no, the change, named. "Change X to Y", or "delete this sentence", or "add the source for X". Never a description of the problem: "this is vague" is not a change.',
+    "- For a yes, change is an empty string. Do not invent a fault to look useful: an honest yes is said plainly.",
+    "Do not comment on length. Length is not a finding here.",
+    "Never say the piece sounds like AI, sounds robotic or sounds generic. Say what in their writing it differs from.",
+  ].join("\n"),
+  // Both quote something given to us: cleaned, they could no longer be found.
+  verbatim: ["fromPiece"],
+  mock(input) {
+    const draft = block(input, "Draft");
+    const first = draft.split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+    const never = field(input, "Never use")
+      .split(",")
+      .map((w) => w.trim().toLowerCase())
+      .filter(Boolean);
+    const hit = never.find((w) => w && new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(draft));
+    return {
+      answers: QUESTIONS.map((question) => {
+        // The stand-in answers "theirs" from the never-list, because that is the
+        // one it can be right about without a model, and cannot_judge elsewhere
+        // rather than inventing a yes.
+        if (question === "theirs" && hit) {
+          const quote = draft.match(new RegExp(`\\b${hit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"))?.[0] ?? hit;
+          return {
+            question,
+            answer: "no" as const,
+            fromPiece: quote,
+            fromBrain: `Never use: ${hit}`,
+            because: `"${hit}" is on their never-list.`,
+            change: `Delete "${quote}".`,
+          };
+        }
+        if (question === "theirs") {
+          return { question, answer: "yes" as const, fromPiece: first, fromBrain: "Never use: (nothing on the list appears)", because: "Nothing on their never-list is in the piece.", change: "" };
+        }
+        return { question, answer: "cannot_judge" as const, fromPiece: "", fromBrain: "No model ran, so nothing was held against anything.", because: "This is the stand-in, not a judgement.", change: "" };
+      }),
+    };
+  },
+};
+
 // ---- rewrite in their voice (Check: "rewrite" when off brand) --------------
 
 const Rewrite = z.object({ text: z.string() });
