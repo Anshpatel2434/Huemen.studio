@@ -19,7 +19,7 @@
  *                   it says plainly whether that is a crop (free) or an
  *                   extension (one picture) before anything is spent.
  *
- * Huemen components only: no browser dialogs, selects, range inputs or
+ * Hueman components only: no browser dialogs, selects, range inputs or
  * native tooltips. Colours come from the theme's tokens.
  */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";

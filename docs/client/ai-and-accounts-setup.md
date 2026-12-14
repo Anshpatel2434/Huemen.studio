@@ -1,4 +1,4 @@
-# Huemen.studio: what we need from you to switch on the AI
+# Hueman.studio: what we need from you to switch on the AI
 
 Prepared for Sahil Gandhi, The Brand Professor. 6 October 2026.
 

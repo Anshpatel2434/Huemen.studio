@@ -108,7 +108,7 @@ export function buildEvent(err: unknown, context: ReportContext, meta: { environ
     timestamp: meta.now.getTime() / 1000,
     platform: "node",
     level: "error",
-    logger: "huemen",
+    logger: "hueman",
     environment: meta.environment,
     ...(meta.release ? { release: meta.release } : {}),
     exception: {
@@ -182,7 +182,7 @@ export async function reportError(err: unknown, context: ReportContext = {}, dep
       method: "POST",
       headers: {
         "Content-Type": "application/x-sentry-envelope",
-        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${target.publicKey}, sentry_client=huemen-studio/1.0`,
+        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${target.publicKey}, sentry_client=hueman-studio/1.0`,
       },
       body: envelope(event, dsn, now),
       signal: AbortSignal.timeout(deps.timeoutMs ?? REPORT_TIMEOUT_MS),

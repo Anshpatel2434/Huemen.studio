@@ -346,7 +346,7 @@ export function pageMeta(html: string): { title: string; description: string } {
 // ---- the token file -------------------------------------------------------------
 
 export interface VisualTokens {
-  $schema: "huemen.visual-core/1";
+  $schema: "hueman.visual-core/1";
   brand: string;
   color: { hex: string; role: string; use: string }[];
   font: { family: string; role: "heading" | "body" | "accent" }[];
@@ -379,7 +379,7 @@ export function visualTokens(input: {
 }): VisualTokens {
   const roles = input.core.roles ?? {};
   return {
-    $schema: "huemen.visual-core/1",
+    $schema: "hueman.visual-core/1",
     brand: input.brand,
     color: input.palette.map((hex, i) => ({ hex: hex.toUpperCase(), role: DEFAULT_ROLE[i] ?? `colour-${i + 1}`, use: roles[hex.toUpperCase()] ?? "" })),
     font: input.fonts.map((family, i) => ({ family, role: i === 0 ? "heading" : i === 1 ? "body" : "accent" })),

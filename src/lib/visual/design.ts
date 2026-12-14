@@ -48,7 +48,7 @@ export interface Tweaks {
 
 /**
  * A picture behind (or as) one visual. "live_text": the picture is drawn with
- * no words and the heading stays Huemen text on top, editable for free.
+ * no words and the heading stays Hueman text on top, editable for free.
  * "with_text": the image model drew the heading into the picture too.
  */
 export type PictureMode = "live_text" | "with_text";

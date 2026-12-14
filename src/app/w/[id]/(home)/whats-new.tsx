@@ -7,7 +7,7 @@ import { btnClass } from "@/components/btn";
 import { Modal } from "@/components/ui";
 
 /** Remembered in the browser the moment the note is shown, so it is shown once. */
-const SEEN_KEY = "huemen_seen_projects";
+const SEEN_KEY = "hueman_seen_projects";
 const seenBefore = () => {
   try { return window.localStorage.getItem(SEEN_KEY) === "1"; } catch { return false; }
 };

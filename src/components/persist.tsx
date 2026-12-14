@@ -59,9 +59,9 @@ export function useDraftPersist<T>(key: string | null, value: T, restore: (v: T)
  * Drafts belong to a signed-in person. On sign-out they go, so the next person
  * at a shared computer can't read what someone pasted and didn't save (it can
  * be private email or chat). Saved work is on the server and unaffected.
- * The public questionnaire's drafts (`huemen:q:`) belong to no account and stay.
+ * The public questionnaire's drafts (`hueman:q:`) belong to no account and stay.
  */
-const ACCOUNT_DRAFTS = ["huemen:onb:", "huemen:brief:", "huemen:intake:", "huemen:unsaved:"];
+const ACCOUNT_DRAFTS = ["hueman:onb:", "hueman:brief:", "hueman:intake:", "hueman:unsaved:"];
 
 export function ClearAccountDrafts() {
   useEffect(() => {

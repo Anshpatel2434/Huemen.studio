@@ -13,14 +13,14 @@
  *    matches its default; a submit counts as saved.
  *  - <UnsavedGuardRoot />: mounted once in the root layout. While anything is
  *    dirty, an in-app link (capture-phase click on <a href>) or the back
- *    button asks "Leave without saving?" (Stay / Leave) in Huemen's own dialog.
+ *    button asks "Leave without saving?" (Stay / Leave) in Hueman's own dialog.
  *    Reload and tab close can't be asked about without system UI, so they are
  *    covered by the saved copy and the Restore bar instead.
  *  - guardedLeave(go): for programmatic moves (router.push on a button), asks
  *    first when something is dirty, else just goes.
  *
  * Storage is best-effort: every access is wrapped, so private mode or a full
- * quota never breaks a page. Keys are `huemen:unsaved:<workspace>:<form>`;
+ * quota never breaks a page. Keys are `hueman:unsaved:<workspace>:<form>`;
  * they are an account's drafts and go on sign-out (components/persist).
  */
 import { useCallback, useEffect, useRef, useState, type FormHTMLAttributes, type ReactNode } from "react";
@@ -360,7 +360,7 @@ export function UnsavedGuardRoot() {
       if (armed) return;
       try {
         // No URL: Next copies its own state onto the entry and nothing re-renders.
-        window.history.pushState({ huemenUnsaved: 1 }, "");
+        window.history.pushState({ huemanUnsaved: 1 }, "");
         armed = true;
         armedAt = window.location.href;
       } catch {}

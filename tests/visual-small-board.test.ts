@@ -5,7 +5,7 @@
  *     that have one (an X post has none), like the carousel surface itself
  *   - a profile banner looks different in each of the four post layouts, so
  *     "Show me options" never shows four identical banners
- *   - Type size is a Huemen slider (role="slider", keys and pointer), never a
+ *   - Type size is a Hueman slider (role="slider", keys and pointer), never a
  *     native range input, with the same values (80 to 140 in steps of 5)
  *   - icon buttons on the board are named by aria-label, with no native
  *     title tooltip, and the picture menu button says whether it is open
@@ -80,7 +80,7 @@ describe("banners differ by layout", () => {
   });
 });
 
-describe("Type size: a Huemen slider, same values", () => {
+describe("Type size: a Hueman slider, same values", () => {
   it("80 to 140 in steps of 5", () => {
     expect(SCALE).toEqual({ min: 80, max: 140, step: 5 });
     expect(clampScale(112)).toBe(110);
@@ -130,7 +130,7 @@ describe("Type size: a Huemen slider, same values", () => {
   });
   it("the picture tools draw their own controls: no native tooltip, no dialog of the browser's, no window.open", () => {
     const src = source("picture-tools-ui.tsx");
-    // No title= on an HTML element (the Huemen Modal's `title` prop is its heading, not a tooltip).
+    // No title= on an HTML element (the Hueman Modal's `title` prop is its heading, not a tooltip).
     expect(src).not.toMatch(/<[a-z][\w-]*\b[^>]*\stitle=/);
     expect(src).not.toMatch(/window\.open\(/);
     expect(src).not.toMatch(/<IconButton[\s>]/);

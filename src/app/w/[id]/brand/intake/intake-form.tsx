@@ -67,7 +67,7 @@ function Submit({ disabled }: { disabled: boolean }) {
 
 export function IntakeForm({ tenantId }: { tenantId: string }) {
   const [text, setText] = useState("");
-  const draftKey = `huemen:intake:${tenantId}`;
+  const draftKey = `hueman:intake:${tenantId}`;
   useDraftPersist(draftKey, text, setText);
   const parsed = useMemo(() => parseIntake(text), [text]);
   const placed = Object.keys(parsed.fields);

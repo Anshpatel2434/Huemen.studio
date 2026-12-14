@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Huemen UI kit: the design system's components (§09–§14) as React. The look
+ * Hueman UI kit: the design system's components (§09–§14) as React. The look
  * lives in app/components.css (`hu-*`) and btn.ts; these wire the behaviour
  * and the accessibility the system requires (§17): labels tied to controls,
  * errors announced, busy states, focus that goes in and comes back.
@@ -19,7 +19,7 @@ export function LogoMark({ size = 28 }: { size?: number }) {
     <span
       className="inline-flex items-center justify-center rounded-sm bg-ink text-on-ink shrink-0"
       style={{ width: size, height: size }}
-      aria-label="Huemen.studio"
+      aria-label="Hueman.studio"
     >
       <span className="serif-accent leading-none" style={{ fontSize: size * 0.62, marginTop: -size * 0.04 }}>h</span>
     </span>

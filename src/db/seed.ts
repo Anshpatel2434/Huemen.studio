@@ -37,7 +37,7 @@ async function main() {
       c.query<{ id: string }>(
         `INSERT INTO users (tenant_id, email, role, status)
          VALUES ($1, $2, 'owner_admin', 'active') RETURNING id`,
-        [ownerTenant, "admin@huemen.studio"],
+        [ownerTenant, "admin@hueman.studio"],
       ),
     )
   ).rows[0].id;
@@ -211,7 +211,7 @@ async function main() {
   console.log(
     JSON.stringify(
       {
-        adminLogin: { userId: adminUser, tenantId: ownerTenant, role: "owner_admin", email: "admin@huemen.studio" },
+        adminLogin: { userId: adminUser, tenantId: ownerTenant, role: "owner_admin", email: "admin@hueman.studio" },
         clientLogin: { userId: clientUser, tenantId: clientTenant, role: "client", email: "demo@client.test" },
         freshClientLogin: { userId: freshUser, tenantId: freshTenant, role: "client", email: "fresh@client.test" },
       },

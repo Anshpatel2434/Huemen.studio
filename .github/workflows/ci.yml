@@ -15,7 +15,7 @@ jobs:
         image: postgres:18
         env:
           POSTGRES_USER: huemen
-          POSTGRES_PASSWORD: huemen
+          POSTGRES_PASSWORD: hueman
           POSTGRES_DB: huemen
         ports:
           - 5432:5432
@@ -37,7 +37,7 @@ jobs:
       AI_TEXT_PROVIDER: mock
       AI_IMAGE_PROVIDER: mock
       # onnxruntime-node (Remove background) would download its CUDA build on
-      # linux/x64 during npm ci. Huemen runs it on the CPU only, so skip that.
+      # linux/x64 during npm ci. Hueman runs it on the CPU only, so skip that.
       ONNXRUNTIME_NODE_INSTALL: skip
 
     steps:

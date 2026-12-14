@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * The agent panel ("Ask Huemen…"). Commands first: a request to draft, add a
+ * The agent panel ("Ask Hueman…"). Commands first: a request to draft, add a
  * pillar or capture an idea runs the project's real action directly, grounded
  * in the brief (INV-2) and the step gates (no drafting before pillars exist).
  * Anything else is a question, answered live in cards by the agent stream

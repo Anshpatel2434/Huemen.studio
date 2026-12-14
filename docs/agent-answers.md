@@ -1,6 +1,6 @@
 # Agent answers (OpenUI)
 
-The agent panel ("Ask Huemen...") answers questions with cards and buttons
+The agent panel ("Ask Hueman...") answers questions with cards and buttons
 instead of a paragraph. "Plan my week" comes back as a week of post slots, each
 with a Draft button; "What's missing from my brief?" comes back as a score and
 a checklist with a link to fix each gap.
@@ -17,7 +17,7 @@ a checklist with a link to fix each gap.
    brief's gaps). It goes through the AI facade, so the usage cap, provider
    choice and `generation_logs` row all apply.
 3. **The answer is OpenUI Lang**, a small language that arranges a fixed set of
-   Huemen components. The panel renders it with `@openuidev/react-lang` while it
+   Hueman components. The panel renders it with `@openuidev/react-lang` while it
    streams, so the structure appears first and fills in.
 4. **Buttons run fixed actions.** A component decides what its button does
    ("Draft this" drafts, "Open" opens a page); the model only fills in props.
@@ -35,7 +35,7 @@ a checklist with a link to fix each gap.
 | File | What it holds |
 |---|---|
 | `src/lib/agent-ui/spec.ts` | The components, their props and descriptions, the pages the agent may open, the action types. React-free: the server prompts and parses with it. |
-| `src/lib/agent-ui/library.tsx` | One renderer per component, in Huemen's theme tokens. Built from the spec, so it cannot draw anything the model was not told about. |
+| `src/lib/agent-ui/library.tsx` | One renderer per component, in Hueman's theme tokens. Built from the spec, so it cannot draw anything the model was not told about. |
 | `src/lib/agent-ui/prompt.ts` | The output contract (spec, rules, two examples), the task text, and the parser check. |
 | `src/lib/agent-ui/actions.ts` | The allow-list for button actions. |
 | `src/lib/agent-ui/mock.ts` | The stand-in's answers, so the whole flow works with no key. |
@@ -53,7 +53,7 @@ stand-in answer parses cleanly and that the drawn library matches the spec.
 
 ## Decisions
 
-- **Only Huemen components.** None of OpenUI's general components (HTML view,
+- **Only Hueman components.** None of OpenUI's general components (HTML view,
   maps, images from the web, YouTube, native selects and date pickers) are
   used. Nothing in an answer can show content from outside the app or break
   the no-system-UI rule.

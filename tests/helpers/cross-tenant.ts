@@ -30,7 +30,7 @@ import { addSamples, loadPackForWorkspace } from "@/lib/data/voice-pack";
 import { finishIngest } from "@/lib/data/onboarding";
 import { jar } from "./next-request";
 
-export const SESSION_COOKIE = "huemen_session";
+export const SESSION_COOKIE = "hueman_session";
 
 /** A unique word in every piece of A's text: if it shows up in an answer to B, A leaked. */
 export const MARK = `amark${randomUUID().replace(/-/g, "").slice(0, 10)}`;

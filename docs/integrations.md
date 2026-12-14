@@ -1,6 +1,6 @@
 # Connections: setup guide
 
-Huemen.studio can read a person's writing straight from **Gmail**, **Google Docs and Slides**, **Google Calendar** and **LinkedIn**, with their consent, to learn how they sound. Everything is built and tested. A provider switches on when its app credentials are in `.env`.
+Hueman.studio can read a person's writing straight from **Gmail**, **Google Docs and Slides**, **Google Calendar** and **LinkedIn**, with their consent, to learn how they sound. Everything is built and tested. A provider switches on when its app credentials are in `.env`.
 
 Code: `src/lib/integrations/*` (providers, OAuth, importers), `src/lib/data/connections.ts` (storage), `src/app/settings/connections` (the page, under **Settings › Connections**), `src/app/settings/connections/[provider]/start` and `src/app/connections/callback/[provider]` (the OAuth routes). Migration `0013_connections.sql`.
 
@@ -47,7 +47,7 @@ Every fetch goes through the same guard as Links (below). Pages that build thems
 
 ## Google: one-time setup
 
-1. In [Google Cloud console](https://console.cloud.google.com), create a project (e.g. "Huemen Studio") owned by The Brand Professor's Google Workspace, not by Okra.
+1. In [Google Cloud console](https://console.cloud.google.com), create a project (e.g. "Hueman Studio") owned by The Brand Professor's Google Workspace, not by Okra.
 2. **APIs & Services → Library**: enable the **Gmail API**, **Google Drive API**, **Google Picker API**, **Google Calendar API** and **YouTube Data API v3**.
 3. **OAuth consent screen**: External, app name and logo from the client's branding, support email, privacy policy URL, home page. Add these scopes: `openid`, `email`, `profile`, `gmail.readonly`, `drive.file`, `calendar.events.readonly`, `youtube.force-ssl`.
 4. **Credentials → Create credentials → OAuth client ID → Web application.** Authorised redirect URIs:
@@ -60,7 +60,7 @@ Every fetch goes through the same guard as Links (below). Pages that build thems
 
 **Launch in Testing mode (the Gmail route that needs no assessment).** Leave the app in **Testing** and, for each new client, add their Gmail address under **OAuth consent screen → Test users** before they reach "Add samples". That allows up to 100 people. What they'll notice:
 
-- Google shows a "Google hasn't verified this app" screen. They click **Advanced → Go to Huemen Studio**. Warn them in the welcome email.
+- Google shows a "Google hasn't verified this app" screen. They click **Advanced → Go to Hueman Studio**. Warn them in the welcome email.
 - Refresh tokens expire after 7 days. That doesn't matter for Gmail, which is read once straight after connecting and then withdrawn. Docs, Calendar and YouTube would need a weekly "Reconnect"; the page handles it.
 - A person who isn't on the test-user list gets Google's "access blocked" page. Add them and they try again.
 

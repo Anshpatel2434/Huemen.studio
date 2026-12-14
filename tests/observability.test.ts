@@ -65,7 +65,7 @@ describe("structured logger", () => {
       apiKey: "sk-live-123",
       "x-api-key": "k",
       resetToken: "t",
-      cookie: "huemen_session=abc",
+      cookie: "hueman_session=abc",
       headers: { cookie: "c", authorization: "Bearer zzz" },
       nested: { deeper: { secret: "s", sessionToken: "st", ok: "fine" } },
       body: "Dear Sahil, here is my whole brand story",
@@ -192,7 +192,7 @@ describe("reportError", () => {
     const r = received[0];
     expect(r.url).toBe("/api/9001/envelope/");
     expect(r.headers["content-type"]).toBe("application/x-sentry-envelope");
-    expect(r.headers["x-sentry-auth"]).toMatch(/^Sentry sentry_version=7, sentry_key=publickey123, sentry_client=huemen-studio\/1\.0$/);
+    expect(r.headers["x-sentry-auth"]).toMatch(/^Sentry sentry_version=7, sentry_key=publickey123, sentry_client=hueman-studio\/1\.0$/);
 
     const lines = r.body.trimEnd().split("\n");
     expect(lines).toHaveLength(3);

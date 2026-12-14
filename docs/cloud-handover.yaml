@@ -1,5 +1,5 @@
 # =============================================================================
-# Huemen.studio - cloud handover / runbook
+# Hueman.studio - cloud handover / runbook
 # One file a developer (or a cloud agent) can read to understand the project,
 # connect to its services, run and test it, and redeploy.
 #
@@ -9,13 +9,13 @@
 #   pasted and shared, and live keys must never travel that way.
 #   Every secret below is listed by NAME, with WHERE the live value lives and
 #   HOW to create or rotate it. To get the real values, pull them from Vercel:
-#       vercel link           # pick the huemen-studio project
+#       vercel link           # pick the hueman-studio project
 #       vercel env pull .env  # writes the live values into a local .env
 #   That .env is git-ignored. Never commit it.
 # =============================================================================
 
 project:
-  name: Huemen.studio
+  name: Hueman.studio
   one_liner: >
     Multi-tenant "personal-brand OS", white-labelled to The Brand Professor
     (client: Sahil Gandhi). A brand is defined once per workspace and every
@@ -44,13 +44,13 @@ stack:
 
 where_everything_lives:
   github:
-    repo: https://github.com/Anshpatel2434/Huemen.studio
+    repo: https://github.com/Anshpatel2434/Hueman.studio
     live_branch: deploy-vercel   # this is the branch that is deployed; main is upstream's
-    note: Huemen.studio deploys from the deploy-vercel branch, not main.
+    note: Hueman.studio deploys from the deploy-vercel branch, not main.
   hosting_vercel:
-    account: huemanstudiotech@gmail.com   # Huemen's own Vercel account ("northstar" type)
+    account: huemanstudiotech@gmail.com   # Hueman's own Vercel account ("northstar" type)
     scope_id: team_<VERCEL_TEAM_ID>
-    project: huemen-studio
+    project: hueman-studio
     project_id: prj_<VERCEL_PROJECT_ID>
     region: dub1 (Dublin - next to the database in Ireland)
     cli_gotcha: >
@@ -146,8 +146,8 @@ environment:
 # -----------------------------------------------------------------------------
 run_locally: |
   # Prereqs: Node >=20, Docker (for a local Postgres), the Vercel CLI, git.
-  git clone https://github.com/Anshpatel2434/Huemen.studio
-  cd Huemen.studio
+  git clone https://github.com/Anshpatel2434/Hueman.studio
+  cd Hueman.studio
   git checkout deploy-vercel
   npm install
   cp .env.example .env            # then fill values (see environment: above)
@@ -166,7 +166,7 @@ connect_to_the_cloud_db: |
 
 deploy: |
   # Deploys from the local working tree on the deploy-vercel branch.
-  vercel link --yes --project huemen-studio --scope team_<VERCEL_TEAM_ID>
+  vercel link --yes --project hueman-studio --scope team_<VERCEL_TEAM_ID>
   vercel deploy --prod --yes --scope team_<VERCEL_TEAM_ID>
   # vercel.json pins framework=nextjs, region dub1, the daily cron, and the
   # clean alias huemenstudio.vercel.app (kept on every prod deploy).
@@ -188,7 +188,7 @@ accounts:
   note: >
     Four logins exist on the live DB (admin + Sahil's brand workspace + two
     spare client workspaces). Passwords are handed over separately on the
-    access sheet (deploy/Huemen-access.pdf) - never in the repo.
+    access sheet (deploy/Hueman-access.pdf) - never in the repo.
   reset_a_password: DOTENV_CONFIG_PATH=.env.vercel npx tsx scripts/set-password.ts <email>
   invite_someone: Sign in as admin -> Settings > Workspaces -> invite email -> Copy link -> send it.
 
@@ -200,7 +200,7 @@ known_limits_and_stopgaps:
 
 security:
   - The Groq/Runpod keys and the DB password were shared in chat during setup - ROTATE all three, then update them in Vercel and redeploy.
-  - Never commit .env, .env.vercel, .env.supabase, or deploy/Huemen-access.pdf. .gitignore covers the env files.
+  - Never commit .env, .env.vercel, .env.supabase, or deploy/Hueman-access.pdf. .gitignore covers the env files.
   - Keys belong in Vercel's Environment Variables, never in the repo or this file.
 
 read_next_in_repo:

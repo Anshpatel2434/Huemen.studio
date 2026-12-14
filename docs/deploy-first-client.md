@@ -4,7 +4,7 @@ Live at **https://huemen-studio.vercel.app**.
 
 | What | Where |
 |---|---|
-| App | Vercel project `huemen-studio` in the **Ghadtar** team (the account the CLI on Yash's PC is signed in to). Functions run in Dublin (`dub1`, set in `vercel.json`). Deployed from the PC with `vercel deploy --prod`; the project is not connected to GitHub. |
+| App | Vercel project `hueman-studio` in the **Ghadtar** team (the account the CLI on Yash's PC is signed in to). Functions run in Dublin (`dub1`, set in `vercel.json`). Deployed from the PC with `vercel deploy --prod`; the project is not connected to GitHub. |
 | Database | Supabase project `chpacvnuwrxmbvshicfs`, Ireland (eu-west-1). Migrations 0001 to 0028 applied, then `db:seed`. The app connects as `huemen_app` through the transaction pooler (port 6543). |
 | Code | Branch `deploy-vercel` (on top of main at f8a4a6e). Local only until someone says push. |
 | Settings | 36 values in Vercel > Project Settings > Environment Variables. The same values are in `.env.vercel` on Yash's PC (git-ignored). |
@@ -54,6 +54,6 @@ request that starts them and once a day through `/api/cron`.
 
 - **New keys.** The Groq and Runpod keys now on Vercel are the ones from Yash's PC, and both were pasted in chat earlier, as was the database password. Rotate all three, then update them in Vercel and redeploy.
 - **Groq plan.** The free tier (about 8k tokens a minute, a daily cap, shared with another app) will stop a real client mid-session. Move to a paid plan.
-- **The owner's real email.** The owner account is `admin@huemen.studio`, a placeholder. Invite Sahil's real address from Settings > Workspaces.
+- **The owner's real email.** The owner account is `admin@hueman.studio`, a placeholder. Invite Sahil's real address from Settings > Workspaces.
 - **Push.** `deploy-vercel` is not on GitHub yet.
 - **Migration numbers.** The parked branch `wip-2026-11-19` has its own `0027_generation_cost`; renumber it to 0029 before it merges.

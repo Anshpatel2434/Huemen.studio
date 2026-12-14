@@ -1,5 +1,5 @@
 /**
- * POST /w/[id]/p/[pid]/agent/stream — an "Ask Huemen…" answer, written live as
+ * POST /w/[id]/p/[pid]/agent/stream — an "Ask Hueman…" answer, written live as
  * cards and buttons (lib/agent-ui). The commands the panel already knows
  * (draft, add pillar, capture idea) never come here; everything else does.
  *

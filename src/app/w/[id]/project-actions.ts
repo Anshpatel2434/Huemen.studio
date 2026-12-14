@@ -86,11 +86,11 @@ export async function restoreProjectAction(tenantId: string, projectId: string) 
 
 /** Hide the "describe your brand" banner for this browser (a UI preference only). */
 export async function dismissHeroAction(tenantId: string) {
-  (await cookies()).set("huemen_hero", "0", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
+  (await cookies()).set("hueman_hero", "0", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
   revalidatePath(`/w/${tenantId}`);
 }
 
 /** The one-time "Projects are here" announcement (UI preference, per browser). */
 export async function dismissWhatsNewAction() {
-  (await cookies()).set("huemen_seen_projects", "1", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
+  (await cookies()).set("hueman_seen_projects", "1", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
 }

@@ -1,6 +1,6 @@
-# TASKS.md — Huemen.studio v1 build plan
+# TASKS.md — Hueman.studio v1 build plan
 
-> **Read [`AGENTS.md`](AGENTS.md) first.** Source of truth: [`Huemen_Studio_Internal_Build_Brief.pdf`](Huemen_Studio_Internal_Build_Brief.pdf).
+> **Read [`AGENTS.md`](AGENTS.md) first.** Source of truth: [`Hueman_Studio_Internal_Build_Brief.pdf`](Hueman_Studio_Internal_Build_Brief.pdf).
 >
 > **How to use this file.** Work top to bottom. Phases are ordered by dependency.
 > Do the **first unchecked task** in the lowest incomplete phase. A task is

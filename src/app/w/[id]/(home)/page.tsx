@@ -47,7 +47,7 @@ export default async function WorkspaceHome({ params, searchParams }: PageProps<
   const shared = {
     tenantId: id,
     workspaceName: ws?.name ?? "Workspace",
-    showWhatsNew: jar.get("huemen_seen_projects")?.value !== "1",
+    showWhatsNew: jar.get("hueman_seen_projects")?.value !== "1",
     setupStep: pack && !pack.onboarding.completedAt ? resumeScreen(pack.onboarding) : null,
     rescanDays: due?.due ? due.days : null,
     justFinished: ready === "1" && !!pack?.onboarding.completedAt,
@@ -60,7 +60,7 @@ export default async function WorkspaceHome({ params, searchParams }: PageProps<
         projects={projects}
         view={v}
         initialQuery={typeof q === "string" ? q : ""}
-        showHero={jar.get("huemen_hero")?.value !== "0" && v !== "archived"}
+        showHero={jar.get("hueman_hero")?.value !== "0" && v !== "archived"}
       />
     );
   }

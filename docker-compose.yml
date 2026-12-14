@@ -1,4 +1,4 @@
-# Local development infrastructure for Huemen.studio.
+# Local development infrastructure for Hueman.studio.
 # Postgres is the only hard dependency for local dev (auth/storage/AI have dev adapters).
 # This is for LOCAL DEV ONLY — production DB/storage live in managed accounts (see README).
 services:

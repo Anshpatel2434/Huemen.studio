@@ -1,4 +1,4 @@
-# Huemen.studio
+# Hueman.studio
 
 Multi-tenant personal-brand OS. A brand is defined once; all copy and visuals are
 generated from that stored context. Built for The Brand Professor.

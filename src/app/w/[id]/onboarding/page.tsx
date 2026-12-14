@@ -53,7 +53,7 @@ export default async function OnboardingPage({ params, searchParams }: PageProps
   if (!asked || screenIndex(asked) > reached) redirect(`/w/${id}/onboarding?s=${SCREENS[reached]}`);
   const at = asked;
 
-  return <OnboardingDrafts prefix={`huemen:onb:${pack.id}`}>{await screen()}</OnboardingDrafts>;
+  return <OnboardingDrafts prefix={`hueman:onb:${pack.id}`}>{await screen()}</OnboardingDrafts>;
 
   async function screen() {
     const p = pack!;

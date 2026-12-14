@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0001_core_schema — Huemen.studio core data model (brief §03).
+-- 0001_core_schema — Hueman.studio core data model (brief §03).
 --
 -- INVARIANT (INV-1): EVERY table carries tenant_id. No exceptions, including
 -- join tables and logs. RLS policies (0002) key on it. Do not add a table

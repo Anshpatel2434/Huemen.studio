@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Huemen's own dropdown, in place of the browser's <select> (house rule: no
- * system UI). A button that opens a list styled like every other Huemen menu
+ * Hueman's own dropdown, in place of the browser's <select> (house rule: no
+ * system UI). A button that opens a list styled like every other Hueman menu
  * (hu-menu), with the keyboard a listbox needs: arrows, Home/End, Enter or
  * Space to pick, Escape to close, and a letter to jump.
  *

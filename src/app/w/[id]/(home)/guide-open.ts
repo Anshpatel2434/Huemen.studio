@@ -12,7 +12,7 @@
  */
 export type GuideOpen = "auto" | "open" | "closed";
 
-export const guideClosedKey = (tenantId: string) => `huemen:guide-closed:${tenantId}`;
+export const guideClosedKey = (tenantId: string) => `hueman:guide-closed:${tenantId}`;
 
 /** The server's call: open by itself only until it has been seen once. */
 export const guideOpensItself = (guideSeenAt: string | null | undefined): boolean => !guideSeenAt;

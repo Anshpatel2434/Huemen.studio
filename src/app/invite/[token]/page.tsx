@@ -75,7 +75,7 @@ export default async function InvitePage({ params, searchParams }: PageProps<"/i
   return (
     <AuthShell showcase width={360}>
       <p className="text-center label-mono text-ink-faint">You&apos;re invited</p>
-      <AuthTitle sub={<>{a.invitedBy ? <><span className="text-ink">{a.invitedBy}</span> invited you</> : "You've been invited"} to join their personal-brand studio on Huemen.</>}>
+      <AuthTitle sub={<>{a.invitedBy ? <><span className="text-ink">{a.invitedBy}</span> invited you</> : "You've been invited"} to join their personal-brand studio on Hueman.</>}>
         Join <span className="serif-accent">{a.tenantName}</span>
       </AuthTitle>
 

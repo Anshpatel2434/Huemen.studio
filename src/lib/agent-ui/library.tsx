@@ -2,7 +2,7 @@
 
 /**
  * The agent's answer components, drawn: one renderer per component in
- * spec.ts, styled from Huemen's theme tokens. The list, descriptions and props
+ * spec.ts, styled from Hueman's theme tokens. The list, descriptions and props
  * all come from the spec, so the panel can only draw what the model was told
  * about. Buttons raise fixed actions (see spec.ts); the panel decides what
  * runs, and the server checks again.

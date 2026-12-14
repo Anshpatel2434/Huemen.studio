@@ -1,4 +1,4 @@
-# HANDOVER.md — Huemen.studio
+# HANDOVER.md — Hueman.studio
 
 > **Superseded (2026-11-03).** This is the hand-over note as of 13 October
 > (branch `voice-pack-v2`). Much has changed since: email sign-in, S3 storage,
@@ -69,7 +69,7 @@ Working, verified in the browser (13 Oct):
 Not working outside `AUTH_DRIVER=dev`: sign-in, invites by email, file storage
 on S3. No image model, no job queue, no rate limiting. See §8.
 
-**Accounts after `npm run db:seed`:** `admin@huemen.studio` (owner-admin),
+**Accounts after `npm run db:seed`:** `admin@hueman.studio` (owner-admin),
 `demo@client.test` (finished client with pieces, pillars, caps),
 `fresh@client.test` (walks onboarding from zero).
 
@@ -91,7 +91,7 @@ npm run dev                   # http://localhost:3000
 Verify anytime: `npm run typecheck` · `npm run lint` · `npm test` (unit +
 cross-tenant isolation) · `npm run build`.
 
-**Dev login:** `/login` lists seeded accounts. Sign in as **admin@huemen.studio**
+**Dev login:** `/login` lists seeded accounts. Sign in as **admin@hueman.studio**
 (owner-admin) or **demo@client.test** (client). `db:seed` prints the exact ids.
 
 ---

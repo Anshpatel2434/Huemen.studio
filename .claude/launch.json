@@ -2,13 +2,13 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "huemen-dev",
+      "name": "hueman-dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
     },
     {
-      "name": "huemen-local",
+      "name": "hueman-local",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["next", "dev", "-p", "3120"],
       "port": 3120

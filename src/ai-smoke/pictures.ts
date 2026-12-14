@@ -8,7 +8,7 @@
  * AI_IMAGE_MODEL) from the shell or .env. Touches no database and no storage:
  * it writes the two pictures to a temporary folder and prints where, how long
  * each call took, and whether anything outside the marked area moved after
- * Huemen's own clean-up (it must not).
+ * Hueman's own clean-up (it must not).
  *
  * The key is read from the environment only. Never paste it into a chat, a
  * ticket or this file.
@@ -42,7 +42,7 @@ async function main() {
     brandProfile: { niche: "Leadership coaching", positioningStatement: "Helping first-time managers lead without burning out" },
     visualIdentity: { palette: ["#0f3d3e", "#f2ede4", "#e07a5f"], imageStyleNotes: "Natural light, real offices, calm colours" },
   });
-  const out = mkdtempSync(join(tmpdir(), "huemen-pictures-"));
+  const out = mkdtempSync(join(tmpdir(), "hueman-pictures-"));
 
   let t = Date.now();
   const first = await provider.generate(
@@ -61,9 +61,9 @@ async function main() {
   const editMs = Date.now() - t;
   const merged = await keepOutside(first.bytes, edited.bytes, box);
   writeFileSync(join(out, "2-model-output.png"), edited.bytes);
-  writeFileSync(join(out, "3-after-huemen.png"), merged);
+  writeFileSync(join(out, "3-after-hueman.png"), merged);
 
-  // How much the model moved outside the box, and what is left after Huemen's clean-up.
+  // How much the model moved outside the box, and what is left after Hueman's clean-up.
   const raw = async (b: Uint8Array) => sharp(Buffer.from(b)).resize(width!, height!, { fit: "fill" }).ensureAlpha().raw().toBuffer();
   const [a, m, h] = await Promise.all([raw(first.bytes), raw(edited.bytes), raw(merged)]);
   let modelOutside = 0, afterOutside = 0, outside = 0;
@@ -79,7 +79,7 @@ async function main() {
     }
   }
   console.log(`Redrew the area in ${(editMs / 1000).toFixed(1)}s.`);
-  console.log(`Outside the area: the model changed ${((modelOutside / outside) * 100).toFixed(1)}% of pixels; after Huemen's clean-up ${((afterOutside / outside) * 100).toFixed(1)}% (must be 0).`);
+  console.log(`Outside the area: the model changed ${((modelOutside / outside) * 100).toFixed(1)}% of pixels; after Hueman's clean-up ${((afterOutside / outside) * 100).toFixed(1)}% (must be 0).`);
   console.log(`Pictures saved in ${out}`);
   if (afterOutside > 0) process.exitCode = 1;
 }

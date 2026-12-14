@@ -19,7 +19,7 @@
  *   useFitStates      how each piece's text fitted its frames (the layouts'
  *                     <Fit> writes data-fit), for the look check.
  *
- * Huemen components only: no browser dialogs, selects or prompts.
+ * Hueman components only: no browser dialogs, selects or prompts.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { btnClass, iconBtnClass } from "@/components/btn";
@@ -65,7 +65,7 @@ export function BoardIconButton({ label, onClick, disabled, expanded, className 
 }
 
 /**
- * Type size, a Huemen slider (no native range input): drag or click the track,
+ * Type size, a Hueman slider (no native range input): drag or click the track,
  * or use the arrow keys (5%), Page Up/Down (10%), Home and End. `value` is a
  * percentage from SCALE.min to SCALE.max in SCALE.step steps.
  */
@@ -115,7 +115,7 @@ export function ScaleSlider({ value, onChange, label = "Type size" }: { value: n
 }
 
 /**
- * A slider for any range, the same Huemen control as Type size (no native
+ * A slider for any range, the same Hueman control as Type size (no native
  * range input): drag or click the track, arrow keys one step, Page Up/Down
  * two, Home and End. `snap` lets a caller add a stop of its own (Resize snaps
  * to the zoom at which the picture just fills the frame).

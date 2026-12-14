@@ -34,13 +34,13 @@ git checkout pre-voicepack-v2
 ## Roll back the database
 
 The local database was backed up before any change:
-`C:\Users\Yash\huemen-studio-backups\huemen-pre-voicepack-v2-20261007-1523.dump`
+`C:\Users\Yash\hueman-studio-backups\hueman-pre-voicepack-v2-20261007-1523.dump`
 
 Restore it (PowerShell, Postgres running):
 
 ```powershell
 $env:PGPASSWORD = 'postgres'
-& "C:\Users\Yash\scoop\apps\postgresql\current\bin\pg_restore.exe" -U postgres -h localhost -d huemen --clean --if-exists "C:\Users\Yash\huemen-studio-backups\huemen-pre-voicepack-v2-20261007-1523.dump"
+& "C:\Users\Yash\scoop\apps\postgresql\current\bin\pg_restore.exe" -U postgres -h localhost -d huemen --clean --if-exists "C:\Users\Yash\hueman-studio-backups\hueman-pre-voicepack-v2-20261007-1523.dump"
 ```
 
 Voice Pack data lives in JSON columns, so this work is planned without new migrations. If one turns out to be needed, it ships with its own `migrations/rollback/*.down.sql` and is listed here.

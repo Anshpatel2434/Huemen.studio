@@ -1,5 +1,5 @@
 /**
- * The fixes from the 2026-11-19 picture audit (D:\huemen-recordings\2026-11-19\
+ * The fixes from the 2026-11-19 picture audit (D:\hueman-recordings\2026-11-19\
  * picture-issues.md), one block per issue id where code can show it:
  *
  *   pure     tool availability over the board (PI-02, PI-36), restoring drafts

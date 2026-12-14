@@ -244,7 +244,7 @@ export function EditableText({
 
 const ASK_CHIPS = ["Shorter", "Punchier", "More contrarian", "Warmer", "As a question"];
 /** One box open at a time, across every canvas. */
-const ASK_EVENT = "huemen:ask-open";
+const ASK_EVENT = "hueman:ask-open";
 
 function AskBox({ rect, label, busy, initial = "", onText, onAsk, onClose }: {
   rect: DOMRect; label: string; busy: boolean;

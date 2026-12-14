@@ -1,6 +1,6 @@
 # The `ui` branch: guide and rollbacks
 
-The `ui` branch is the Relume/Figma-style rebuild of the Huemen.studio interface.
+The `ui` branch is the Relume/Figma-style rebuild of the Hueman.studio interface.
 `main` is untouched: it is still Ansh's last commit (`069b244`), so the old app is
 always one command away.
 
@@ -47,7 +47,7 @@ npm run db:up               # or start your local Postgres 18
 **Back up the database before migrating**, because the branch adds three migrations (§5):
 
 ```bash
-pg_dump "$DATABASE_ADMIN_URL" -Fc -f huemen-before-ui.dump
+pg_dump "$DATABASE_ADMIN_URL" -Fc -f hueman-before-ui.dump
 npm run db:migrate          # applies 0003–0005; re-running is a no-op
 npm run db:seed             # optional: demo workspace and accounts
 npx next dev -p 3120        # http://localhost:3120
@@ -100,7 +100,7 @@ brief, pillars and content are moved into one "Personal brand" project.
 **Rollback option A (preferred): restore the backup** taken in §2:
 
 ```bash
-pg_restore --clean --if-exists -d "$DATABASE_ADMIN_URL" huemen-before-ui.dump
+pg_restore --clean --if-exists -d "$DATABASE_ADMIN_URL" hueman-before-ui.dump
 ```
 
 This returns the database to exactly how it was, but anything created after the

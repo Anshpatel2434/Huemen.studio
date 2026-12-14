@@ -62,7 +62,7 @@ async function main() {
   clearInterval(watch);
   peak = Math.max(peak, process.memoryUsage().rss, process.resourceUsage().maxRSS * 1024);
 
-  const out = mkdtempSync(join(tmpdir(), "huemen-cutout-"));
+  const out = mkdtempSync(join(tmpdir(), "hueman-cutout-"));
   writeFileSync(join(out, "cutout.png"), first.bytes);
   const made = await sharp(Buffer.from(first.bytes)).metadata();
   console.log(`First cut-out (opens the model): ${(firstMs / 1000).toFixed(1)}s`);

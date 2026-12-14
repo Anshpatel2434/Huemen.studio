@@ -16,7 +16,7 @@ import { getEnv } from "@/lib/env";
 import { endSessions, getAccount } from "@/lib/data/auth";
 import type { Session } from "./types";
 
-const COOKIE = "huemen_session";
+const COOKIE = "hueman_session";
 /** A session lasts a working day. The limit is inside the signed value, so a copied cookie stops working too. */
 const MAX_AGE_S = 60 * 60 * 8;
 
@@ -25,7 +25,7 @@ const MAX_AGE_S = 60 * 60 * 8;
  * session clears it and the next sign-in resumes onboarding. A managed auth
  * provider must keep that: clear it in its own sign-in and sign-out hooks.
  */
-export const ONBOARDING_LATER_COOKIE = "huemen_onb_later";
+export const ONBOARDING_LATER_COOKIE = "hueman_onb_later";
 
 function sign(payload: string): string {
   return createHmac("sha256", getEnv().AUTH_SECRET).update(payload).digest("hex");

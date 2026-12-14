@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The agent panel ("Ask Huemen…"). A command (draft, add a pillar, capture an
+ * The agent panel ("Ask Hueman…"). A command (draft, add a pillar, capture an
  * idea) runs at once through askAgent. Anything else is a question: its answer
- * streams in from agent/stream as OpenUI Lang and renders as Huemen's own
+ * streams in from agent/stream as OpenUI Lang and renders as Hueman's own
  * cards (lib/agent-ui), building up while it is written. A card's button
  * raises a fixed action; asking and opening a page happen here, and anything
  * that writes goes through runAgentAction, which re-validates it.
@@ -38,7 +38,7 @@ const FALLBACK = "I couldn't lay that answer out. Ask it another way and I'll tr
  * stands now. An answer cut off by the reload is kept as far as it got.
  */
 const KEEP = 40;
-const chatKey = (projectId: string) => `huemen:agent-chat:${projectId}`;
+const chatKey = (projectId: string) => `hueman:agent-chat:${projectId}`;
 const isMsg = (m: unknown): m is Msg => {
   const r = (m ?? {}) as { role?: unknown; text?: unknown; ui?: unknown };
   return (r.role === "me" || r.role === "agent") ? typeof r.text === "string" : r.role === "answer" && typeof r.ui === "string";
@@ -72,7 +72,7 @@ function openPieceId(projectId: string): string | null {
   try {
     const fromUrl = new URLSearchParams(window.location.search).get("item");
     if (fromUrl) return fromUrl;
-    return sessionStorage.getItem(`huemen:open-piece:${projectId}`);
+    return sessionStorage.getItem(`hueman:open-piece:${projectId}`);
   } catch {
     return null;
   }
@@ -261,7 +261,7 @@ export function AgentPanel({ workspaceId, projectId, degraded, completeness }: {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             rows={3}
-            placeholder="Ask Huemen…"
+            placeholder="Ask Hueman…"
             className="w-full resize-none bg-transparent px-2.5 pt-2 text-sm outline-none placeholder:text-ink-faint"
           />
           <div className="flex justify-end px-1.5 pb-1.5">

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Huemen's own field errors, in place of the browser's validation bubbles
+ * Hueman's own field errors, in place of the browser's validation bubbles
  * (house rule: no system UI). Mounted once in the root layout, it catches
  * every `invalid` event (required, type="email", min, pattern...) before the
  * browser draws its bubble, and writes a plain message under the field

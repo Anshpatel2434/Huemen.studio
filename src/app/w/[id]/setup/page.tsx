@@ -48,7 +48,7 @@ export default async function SetupPage({ params, searchParams }: PageProps<"/w/
   const doneCount = sections.filter((s) => s.done).length;
 
   return (
-    <OnboardingDrafts prefix={`huemen:setup:${pack.id}`}>
+    <OnboardingDrafts prefix={`hueman:setup:${pack.id}`}>
       <div className="absolute inset-0 overflow-y-auto">
         <div className="page py-8 flex flex-col gap-8 max-w-5xl">
           <header className="flex flex-col items-center text-center gap-3">
@@ -164,7 +164,7 @@ export default async function SetupPage({ params, searchParams }: PageProps<"/w/
           {typeof sp.failed === "string" && (
             <GenerationFailed className="mb-4" tenantId={id} message={sp.failed} back={`/w/${id}/setup`} ok="tab=pillars&made=1" keep="tab=pillars" />
           )}
-        <PersistForm id="setup-pillars" storageKey={`huemen:setup:${p.id}:pillars`} action={setupPillarsAction} className="bg-paper border border-hairline rounded-md p-5 flex flex-col gap-4">
+        <PersistForm id="setup-pillars" storageKey={`hueman:setup:${p.id}:pillars`} action={setupPillarsAction} className="bg-paper border border-hairline rounded-md p-5 flex flex-col gap-4">
           <input type="hidden" name="tenantId" value={id} />
           <h2 className="text-base">Your pillars</h2>
           <p className="text-sm text-ink-muted">Pillars come from your brief, your writing and two or three answers about what you stand for.</p>

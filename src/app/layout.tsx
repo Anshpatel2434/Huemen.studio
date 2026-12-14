@@ -28,7 +28,7 @@ const PRELOAD = [
 ];
 
 export const metadata: Metadata = {
-  title: { default: "Huemen.studio", template: "%s · Huemen.studio" },
+  title: { default: "Hueman.studio", template: "%s · Hueman.studio" },
   description: "Your personal brand, defined once. Everything else is generated from it.",
 };
 

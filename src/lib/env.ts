@@ -45,7 +45,7 @@ const schema = z.object({
   // Outbound email (sign-in links, invites). "log" writes them to the server log.
   MAIL_PROVIDER: z.preprocess(blankIsUnset, z.enum(["log", "resend"]).default("log")),
   RESEND_API_KEY: z.preprocess(blankIsUnset, z.string().optional()),
-  /** The sender, e.g. "Huemen.studio <studio@yourdomain.com>", on a domain verified with the provider. */
+  /** The sender, e.g. "Hueman.studio <studio@yourdomain.com>", on a domain verified with the provider. */
   MAIL_FROM: z.preprocess(blankIsUnset, z.string().optional()),
 
   // Storage
@@ -222,7 +222,7 @@ export function configProblems(env: Env, phase?: string): string[] {
   }
   if (env.MAIL_PROVIDER === "resend") {
     if (!env.RESEND_API_KEY) out.push("MAIL_PROVIDER=resend needs RESEND_API_KEY.");
-    if (!env.MAIL_FROM) out.push('MAIL_PROVIDER=resend needs MAIL_FROM, e.g. "Huemen.studio <studio@yourdomain.com>" on a verified domain.');
+    if (!env.MAIL_FROM) out.push('MAIL_PROVIDER=resend needs MAIL_FROM, e.g. "Hueman.studio <studio@yourdomain.com>" on a verified domain.');
   }
   return out;
 }

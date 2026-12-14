@@ -330,7 +330,7 @@
   /* ---- Field errors (components/field-errors.tsx): never the browser's bubble -- */
   .hu-field-error { flex-basis: 100%; margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--danger); }
 
-  /* ---- Select (components/select.tsx): Huemen's dropdown, never the browser's -- */
+  /* ---- Select (components/select.tsx): Hueman's dropdown, never the browser's -- */
   .hu-select { position: relative; min-width: 0; }
   .hu-select__field { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); text-align: left; cursor: pointer; }
   .hu-select__pill {

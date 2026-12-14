@@ -18,7 +18,7 @@ import { PROVIDERS, redirectUri, scopesFor, type ProviderKey } from "@/lib/integ
 import { decodeState, returnPath } from "@/lib/integrations/state";
 import { localRedirect } from "@/lib/local-redirect";
 
-const COOKIE = "huemen_oauth";
+const COOKIE = "hueman_oauth";
 
 export async function GET(req: Request, ctx: RouteContext<"/connections/callback/[provider]">) {
   const { provider: p } = await ctx.params;

@@ -1,5 +1,5 @@
 /**
- * Small Content-area fixes, 2026-11-18 (log: D:\huemen-recordings\2026-11-18\fixes\small-content.md).
+ * Small Content-area fixes, 2026-11-18 (log: D:\hueman-recordings\2026-11-18\fixes\small-content.md).
  * Pure helpers only: no database, no model.
  */
 import { describe, expect, it } from "vitest";
@@ -114,7 +114,7 @@ describe("8. invite links use the workspace's own host", () => {
   });
   it("a real domain is https", () => {
     expect(workspaceBaseUrl(APP, "studio.example.com")).toBe("https://studio.example.com");
-    expect(workspaceBaseUrl("https://app.huemen.studio", "https://brand.example.co.uk/")).toBe("https://brand.example.co.uk");
+    expect(workspaceBaseUrl("https://app.hueman.studio", "https://brand.example.co.uk/")).toBe("https://brand.example.co.uk");
   });
   it("anything that is not a bare host falls back to the app URL", () => {
     for (const bad of ["evil.com/path", "user@evil.com", "a b.com", "evil.com:99999", "-bad.com", "javascript:alert(1)"]) {

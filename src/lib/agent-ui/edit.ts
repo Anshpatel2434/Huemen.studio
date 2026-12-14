@@ -1,5 +1,5 @@
 /**
- * What an "Ask Huemen" message asks to change on the piece that is open, or
+ * What an "Ask Hueman" message asks to change on the piece that is open, or
  * whether it asks for a new piece. Pure: the command path (agent-actions)
  * decides what to do with the answer.
  *

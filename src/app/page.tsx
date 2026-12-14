@@ -41,7 +41,7 @@ export default async function Home() {
         <div className="max-w-[1180px] mx-auto flex items-center justify-between gap-3 px-5 min-h-16">
           <Link href="/" className="flex items-center gap-2.5 min-h-11">
             <LogoMark size={28} />
-            <span className="text-base font-medium tracking-tight">Huemen<span className="text-ink-faint">.studio</span></span>
+            <span className="text-base font-medium tracking-tight">Hueman<span className="text-ink-faint">.studio</span></span>
           </Link>
           <div className="flex items-center gap-1.5">
             <ThemeToggle tip="below" />
@@ -132,7 +132,7 @@ export default async function Home() {
 
       <footer className="border-t border-hairline">
         <div className="max-w-[1180px] mx-auto px-5 py-8 flex flex-wrap items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-sm"><LogoMark size={22} /> Huemen.studio</span>
+          <span className="flex items-center gap-2 text-sm"><LogoMark size={22} /> Hueman.studio</span>
           <span className="label-mono text-ink-faint">Invite only · accounts are set up by your coach</span>
         </div>
       </footer>

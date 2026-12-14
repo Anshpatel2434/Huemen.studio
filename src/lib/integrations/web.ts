@@ -212,7 +212,7 @@ function get(u: URL, hops: number, rules: FetchRules): Promise<{ url: string; co
         lookup: guardedLookup,
         timeout: TIMEOUT_MS,
         headers: {
-          "User-Agent": "HuemenStudio/1.0 (reads a person's own writing, with their consent)",
+          "User-Agent": "HuemanStudio/1.0 (reads a person's own writing, with their consent)",
           Accept: rules.accept,
           "Accept-Encoding": "identity",
         },

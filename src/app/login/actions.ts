@@ -57,7 +57,7 @@ export async function signInWithEmail(formData: FormData): Promise<void> {
   try {
     await sendAuthMail({
       to: a.email,
-      subject: "Your Huemen.studio sign-in link",
+      subject: "Your Hueman.studio sign-in link",
       link,
       lines: [`Sign in to ${a.tenantName}.`, "This link works once and expires in 15 minutes."],
       action: "Sign in",

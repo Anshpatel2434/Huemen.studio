@@ -7,7 +7,7 @@
  * same list by construction.
  *
  * Safety is in the shape, not in the prompt:
- *   - Every component is Huemen's own. There is no raw HTML, no iframe, and no
+ *   - Every component is Hueman's own. There is no raw HTML, no iframe, and no
  *     image or link to anywhere outside the app.
  *   - The model never writes an action. A button's action is fixed by its
  *     component ("Draft this" drafts, "Open" opens one of PAGES); the model

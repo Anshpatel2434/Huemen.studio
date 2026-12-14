@@ -119,7 +119,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       )}
 
       <p className="mt-7 text-center text-xs text-ink-faint">
-        <Link href="/" className="hover:text-ink">About Huemen.studio</Link>
+        <Link href="/" className="hover:text-ink">About Hueman.studio</Link>
       </p>
     </AuthShell>
   );

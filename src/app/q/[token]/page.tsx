@@ -65,7 +65,7 @@ export default async function QuestionnairePage({
           <p className="text-ink-muted text-sm mt-1">Your answers are saved as a draft brief. See you at the workshop.</p>
         </div>
       ) : (
-        <PersistForm storageKey={`huemen:q:${token}`} action={submitQuestionnaire} className="mt-10 w-full max-w-[640px] bg-paper border border-hairline rounded-md p-6 sm:p-8 flex flex-col gap-5 shadow-[var(--shadow-sm)]">
+        <PersistForm storageKey={`hueman:q:${token}`} action={submitQuestionnaire} className="mt-10 w-full max-w-[640px] bg-paper border border-hairline rounded-md p-6 sm:p-8 flex flex-col gap-5 shadow-[var(--shadow-sm)]">
           <input type="hidden" name="token" value={token} />
           {QUESTIONS.map((q, i) => (
             <label key={q.name} className="block">

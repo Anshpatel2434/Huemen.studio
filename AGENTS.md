@@ -8,19 +8,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# AGENTS.md — Huemen.studio (v1)
+# AGENTS.md — Hueman.studio (v1)
 
 > **Read this file first.** It is the single orientation point for any AI agent or
 > developer starting work in this directory. It tells you *what* is being built,
 > *why* it is shaped the way it is, *what to read*, and *how to pick up the work*.
-> The authoritative spec is [`Huemen_Studio_Internal_Build_Brief.pdf`](Huemen_Studio_Internal_Build_Brief.pdf).
+> The authoritative spec is [`Hueman_Studio_Internal_Build_Brief.pdf`](Hueman_Studio_Internal_Build_Brief.pdf).
 > The ordered, checkable plan is [`TASKS.md`](TASKS.md).
 
 ---
 
 ## 1. What we are building
 
-**Huemen.studio** is a multi-tenant SaaS "personal-brand OS", white-labelled to
+**Hueman.studio** is a multi-tenant SaaS "personal-brand OS", white-labelled to
 **The Brand Professor** (client: Sahil Gandhi, UK & India). A personal brand is
 defined **once**, and everything published from it — copy and images — is
 generated from that stored context. Sahil runs it as his own product; his
@@ -98,7 +98,7 @@ client-facing brand. Design language is derived from Sahil's own site
 (sahil-gandhi.com): **premium, editorial, confident, monochrome-with-one-accent.**
 
 > **Translate, don't transplant.** His marketing site is animation-heavy and
-> scroll-jacking. Huemen.studio is a working tool (editors, forms, dashboards,
+> scroll-jacking. Hueman.studio is a working tool (editors, forms, dashboards,
 > streaming output). Keep the *brand feeling* — the type, the restraint, the
 > confidence — and drop the marketing-site mechanics. Clarity and speed beat
 > spectacle in-app. No scroll-hijacking, no giant watermark type behind working
@@ -185,7 +185,7 @@ Every table carries `tenant_id`. See brief §03 for full column notes.
 
 1. **This file** (`AGENTS.md`) — orientation + invariants.
 1b. **§3.5 UI & design direction** (above) — read before building any screen.
-2. [`Huemen_Studio_Internal_Build_Brief.pdf`](Huemen_Studio_Internal_Build_Brief.pdf) — the authoritative spec. Sections:
+2. [`Hueman_Studio_Internal_Build_Brief.pdf`](Hueman_Studio_Internal_Build_Brief.pdf) — the authoritative spec. Sections:
    01 Objective · 02 Users/Roles · 03 Data model · 04 Modules · 05 Architecture ·
    06 Build sequence · 07 Non-functional reqs · 08 Scope boundary ·
    09 Open decisions · 10 Risks · 11 Definition of Done.

@@ -25,7 +25,7 @@ import { guardedLeave, hasUnsavedChanges, unsavedKey, useUnsavedChanges } from "
  * re-rendered mid-drag: the press that starts a drag also selects the piece and
  * changes the address (2026-11-19 QA: dragover was never accepted, so no drop).
  */
-const PIECE_TYPE = "application/x-huemen-piece";
+const PIECE_TYPE = "application/x-hueman-piece";
 
 const WIDTH: Record<Device, number> = { desktop: 520, tablet: 440, mobile: 360 };
 const STATUS_TONE = { draft: "neutral", edited: "dark", approved: "ok" } as const;
@@ -71,11 +71,11 @@ function Board({ tenantId, projectId, brandName, items: serverItems, pillars, se
     return { ...i, pillarId: m.to, pillarName: pillars.find((p) => p.id === m.to)?.name ?? null };
   }), [serverItems, moves, pillars]);
   const selected = items.find((i) => i.id === selectedId) ?? null;
-  // The piece last opened here stays the one "Ask Huemen" changes when the
+  // The piece last opened here stays the one "Ask Hueman" changes when the
   // editor is closed by a click on the canvas (agent-panel reads this key).
   useEffect(() => {
     if (!selectedId) return;
-    try { sessionStorage.setItem(`huemen:open-piece:${projectId}`, selectedId); } catch { /* private window: the URL still says it */ }
+    try { sessionStorage.setItem(`hueman:open-piece:${projectId}`, selectedId); } catch { /* private window: the URL still says it */ }
   }, [selectedId, projectId]);
 
   // Moving to another piece (or closing the editor) asks first when the open

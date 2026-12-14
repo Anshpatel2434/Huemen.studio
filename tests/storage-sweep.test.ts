@@ -38,7 +38,7 @@ describe("sweep on local disk", () => {
   let dir = "";
   let d: StorageDriver;
   beforeAll(async () => {
-    dir = await mkdtemp(join(tmpdir(), "huemen-sweep-"));
+    dir = await mkdtemp(join(tmpdir(), "hueman-sweep-"));
     d = localDriver(dir);
   });
   afterAll(() => rm(dir, { recursive: true, force: true }));
@@ -89,7 +89,7 @@ describe("sweep on local disk", () => {
   });
 
   it("is a no-op when nothing was ever stored", async () => {
-    const empty = await mkdtemp(join(tmpdir(), "huemen-sweep-empty-"));
+    const empty = await mkdtemp(join(tmpdir(), "hueman-sweep-empty-"));
     try {
       expect(await sweepIncoming(localDriver(empty), NOW)).toEqual({ removed: 0 });
     } finally {

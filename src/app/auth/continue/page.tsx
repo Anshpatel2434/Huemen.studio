@@ -23,7 +23,7 @@ export default async function ContinuePage({ searchParams }: PageProps<"/auth/co
   return (
     <AuthShell>
       <AuthIcon><LogIn size={19} /></AuthIcon>
-      <AuthTitle sub="Your sign-in link is ready.">Continue to Huemen.studio</AuthTitle>
+      <AuthTitle sub="Your sign-in link is ready.">Continue to Hueman.studio</AuthTitle>
       <form method="post" action="/auth/verify" className="mt-6">
         <input type="hidden" name="token" value={token} />
         {next !== "/dashboard" && <input type="hidden" name="next" value={next} />}

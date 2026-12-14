@@ -27,7 +27,7 @@ import { formatByKey } from "@/lib/content/formats";
 import { deleteContentAction } from "@/app/w/[id]/p/[pid]/content/actions";
 
 /** "A draft is being written for this piece", kept for the tab so a reload or a return can say what happened. */
-const underWayKey = (projectId: string) => `huemen:live-draft:${projectId}`;
+const underWayKey = (projectId: string) => `hueman:live-draft:${projectId}`;
 const noteUnderWay = (projectId: string, topic: string) => {
   try { sessionStorage.setItem(underWayKey(projectId), JSON.stringify({ topic, at: Date.now() })); } catch { /* private mode: the draft is still saved */ }
 };

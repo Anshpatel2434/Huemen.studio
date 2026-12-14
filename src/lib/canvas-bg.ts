@@ -1,5 +1,5 @@
 /** Canvas background: a per-browser UI setting kept in a cookie, like the theme. */
-export const CANVAS_COOKIE = "huemen_canvas";
+export const CANVAS_COOKIE = "hueman_canvas";
 export const CANVAS_BGS = ["plain", "dots", "grid", "scaled", "lines"] as const;
 export type CanvasBg = (typeof CANVAS_BGS)[number];
 

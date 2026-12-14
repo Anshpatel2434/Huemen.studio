@@ -34,12 +34,12 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<":
 
 /** The message as plain text and as a small, client-safe HTML page (no tracking, no images). */
 export function renderAuthMail(m: AuthMail): { text: string; html: string } {
-  const action = m.action ?? "Open Huemen.studio";
+  const action = m.action ?? "Open Hueman.studio";
   const text = [...m.lines, "", `${action}: ${m.link}`, "", "If you didn't ask for this, you can ignore this email."].join("\n");
   const html = `<!doctype html><html><body style="margin:0;padding:32px 16px;background:#f4f4f2;font-family:Helvetica,Arial,sans-serif;color:#0b0b0b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;padding:32px">
-<tr><td style="font-size:15px;font-weight:600;padding-bottom:20px">Huemen.studio</td></tr>
+<tr><td style="font-size:15px;font-weight:600;padding-bottom:20px">Hueman.studio</td></tr>
 ${m.lines.map((l) => `<tr><td style="font-size:16px;line-height:1.55;padding-bottom:10px">${escape(l)}</td></tr>`).join("\n")}
 <tr><td style="padding:18px 0 22px"><a href="${escape(m.link)}" style="display:inline-block;background:#0b0b0b;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 26px;border-radius:999px">${escape(action)}</a></td></tr>
 <tr><td style="font-size:13px;line-height:1.5;color:#5d6168">If the button doesn't work, copy this address into your browser:<br><span style="word-break:break-all">${escape(m.link)}</span></td></tr>

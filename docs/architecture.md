@@ -1,4 +1,4 @@
-# Architecture note — Huemen.studio
+# Architecture note — Hueman.studio
 
 Companion to [`AGENTS.md`](../AGENTS.md) (orientation) and the build brief. This
 is the "architecture note" required at handover (brief §11, TASKS P4-14).

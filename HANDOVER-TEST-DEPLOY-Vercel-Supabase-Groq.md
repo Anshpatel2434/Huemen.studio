@@ -1,6 +1,6 @@
 # Handover: test deploy on Vercel + Supabase, with Groq as the AI
 
-**Goal:** put Huemen.studio on a temporary Vercel + Supabase setup and walk the
+**Goal:** put Hueman.studio on a temporary Vercel + Supabase setup and walk the
 whole flow end to end, with Groq's free API standing in for Claude. This is a
 **flow test, not the launch**: demo data only, a protected URL, throwaway
 accounts.
@@ -53,7 +53,7 @@ answer quality from this test as a floor, not the real thing.
 
 1. **Create a project** in region **Mumbai (ap-south-1)**. Save the database password.
 2. **Turn off the Data API** (Project Settings > Data API, or API > "Enable Data API" off).
-   Huemen never uses it, and leaving it on publishes the tables over a public REST API.
+   Hueman never uses it, and leaving it on publishes the tables over a public REST API.
 3. **Get two connection strings** from the **Connect** button. Copy the host exactly from there; it is not always `aws-0`.
    - **Admin (migrations, from your laptop):** the **Session pooler**, port **5432**:
      `postgresql://postgres.<project-ref>:<db-password>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres`
@@ -78,13 +78,13 @@ answer quality from this test as a floor, not the real thing.
    Migrate creates the role and every table with row-level security. Seed creates the demo workspaces and accounts, such as `demo@client.test`. Migrate can be re-run safely; it stops with a plain message if `huemen_app` could skip row-level security.
    **Never run `npm run db:reset`**: it wipes the local Docker database, and it is not meant for Supabase.
 6. **SSL:** if the app or migrate fails with a certificate error, add `?sslmode=no-verify` to the connection strings (test only).
-7. **Storage bucket.** Storage > New bucket, name `huemen`, **private**. Then Project Settings > Storage > S3 Connection: enable it, note the endpoint (`https://<project-ref>.supabase.co/storage/v1/s3`) and region, and create an access key pair. These go in Vercel only (section 3). Supabase does not let you set CORS on a bucket through its S3 API; if uploads over 4 MB fail in the browser console with a CORS error, note it: smaller uploads still work through the app, and the real launch will use a bucket where CORS can be set (S3 or R2).
+7. **Storage bucket.** Storage > New bucket, name `hueman`, **private**. Then Project Settings > Storage > S3 Connection: enable it, note the endpoint (`https://<project-ref>.supabase.co/storage/v1/s3`) and region, and create an access key pair. These go in Vercel only (section 3). Supabase does not let you set CORS on a bucket through its S3 API; if uploads over 4 MB fail in the browser console with a CORS error, note it: smaller uploads still work through the app, and the real launch will use a bucket where CORS can be set (S3 or R2).
 
 ---
 
 ## 3. Vercel (about 20 minutes)
 
-1. **Import** `Anshpatel2434/Huemen.studio` and set the branch `audit-fixes` (or `main` once merged) as the one to deploy (or deploy it as a preview).
+1. **Import** `Anshpatel2434/Hueman.studio` and set the branch `audit-fixes` (or `main` once merged) as the one to deploy (or deploy it as a preview).
 2. **Function region:** Project Settings > Functions > **Mumbai (bom1)**, next to Supabase. Every query crosses this hop, so the wrong region makes every page slow.
 3. **Deployment Protection:** turn it **on** (Standard Protection). Required if you use `AUTH_DRIVER=dev`, which lets anyone with the URL sign in as anyone.
    **Function time limit:** Project Settings > Functions > Max Duration, as high as the plan allows (300 s). Batches (a draft from every pillar, the 90-day plan) run in the job queue after the request that starts them, inside that limit (README, Background jobs).
@@ -100,7 +100,7 @@ answer quality from this test as a floor, not the real thing.
    | `DATABASE_POOL_MAX` | `2` |
    | `AUTH_DRIVER` | `dev` plus `AUTH_ALLOW_DEV_SIGNIN=true` (test only, behind Deployment Protection), or `email` if you set up Resend (then also `MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM`) |
    | `STORAGE_DRIVER` | `s3` |
-   | `STORAGE_S3_BUCKET` | `huemen` |
+   | `STORAGE_S3_BUCKET` | `hueman` |
    | `STORAGE_S3_REGION` | the project's region, e.g. `ap-south-1` |
    | `STORAGE_S3_ENDPOINT` | `https://<project-ref>.supabase.co/storage/v1/s3` |
    | `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY` | the key pair from section 2, step 7 |
@@ -146,7 +146,7 @@ Check the exact model names on Groq's console first; their list changes. For
 `structured`, pick a strong model that supports JSON schema output.
 
 **Expect these with Groq's free tier:**
-- **Rate limits.** Huemen's prompts are large: 3,600 to 7,000 tokens of brand context per call, and the agent adds about 1,500 tokens of component spec. Free-tier per-minute token limits are low, so 429 errors after a few quick actions are normal. Test as one person, at a human pace. (Huemen's own limit, 20 calls a minute per person, is far above what the free tier allows.) Errors show as a plain "try again" message and are logged in `generation_logs`.
+- **Rate limits.** Hueman's prompts are large: 3,600 to 7,000 tokens of brand context per call, and the agent adds about 1,500 tokens of component spec. Free-tier per-minute token limits are low, so 429 errors after a few quick actions are normal. Test as one person, at a human pace. (Hueman's own limit, 20 calls a minute per person, is far above what the free tier allows.) Errors show as a plain "try again" message and are logged in `generation_logs`.
 - **Agent card answers.** The agent must reply in OpenUI Lang (spec in `src/lib/agent-ui/prompt.ts`). If a model writes it badly, the panel shows "I couldn't lay that answer out" and the server logs `agent_answer_invalid` with the error codes. Count those; it is the most useful number from this test.
 - **Data.** Use demo data only. The brief's rule is that client data is never used for model training; that is agreed with Anthropic, not with Groq.
 
@@ -157,7 +157,7 @@ Check the exact model names on Groq's console first; their list changes. For
 The seed creates three accounts, each one click on the dev sign-in page:
 `fresh@client.test` (an empty workspace that starts at onboarding),
 `demo@client.test` (a finished workspace with a brief, pillars and pieces), and
-`admin@huemen.studio` (the platform admin).
+`admin@hueman.studio` (the platform admin).
 
 - [ ] **Onboarding, 7 screens** (as `fresh@client.test`): website, name, audience, writing (paste a post), look (upload one image; then try one between 4 and 5 MB to see whether the bucket accepts the browser directly), words, first draft. The first draft is written by the model and scored.
 - [ ] **Getting started guide** opens after the first draft. Open each tab: voice (this-or-that pairs), brand rules, stories and facts, pillars, more writing.
@@ -182,7 +182,7 @@ Write down every failure with the page, the time, and what Vercel's function log
 - Load capacity. Run a load test on staging once the above are done.
 
 The full launch plan (hosting options, models, image generation, capacity) is
-the "Huemen Launch Plan" page shared separately. Design notes for the agent's
+the "Hueman Launch Plan" page shared separately. Design notes for the agent's
 card answers are in `docs/agent-answers.md`.
 
 ## 7. Rules for this repo

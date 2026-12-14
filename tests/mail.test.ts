@@ -9,7 +9,7 @@ const BASE = { DATABASE_URL: "postgres://x", DATABASE_ADMIN_URL: "postgres://x",
 
 describe("sign-in settings", () => {
   it("accepts the old AUTH_DRIVER=managed as email sign-in", () => {
-    expect(parseEnv({ ...BASE, AUTH_DRIVER: "managed", MAIL_PROVIDER: "resend", RESEND_API_KEY: "re_test", MAIL_FROM: "Huemen <a@b.co>" }).AUTH_DRIVER).toBe("email");
+    expect(parseEnv({ ...BASE, AUTH_DRIVER: "managed", MAIL_PROVIDER: "resend", RESEND_API_KEY: "re_test", MAIL_FROM: "Hueman <a@b.co>" }).AUTH_DRIVER).toBe("email");
   });
   it("refuses email sign-in with no way to send the email", () => {
     expect(() => parseEnv({ ...BASE, AUTH_DRIVER: "email" })).toThrow(/MAIL_PROVIDER=resend/);
@@ -23,7 +23,7 @@ describe("sign-in settings", () => {
   });
 });
 
-const env = { MAIL_PROVIDER: "resend", RESEND_API_KEY: "re_test_key", MAIL_FROM: "Huemen.studio <studio@example.com>" };
+const env = { MAIL_PROVIDER: "resend", RESEND_API_KEY: "re_test_key", MAIL_FROM: "Hueman.studio <studio@example.com>" };
 vi.mock("@/lib/env", async (orig) => ({ ...(await orig<typeof import("@/lib/env")>()), getEnv: () => env }));
 const { renderAuthMail, sendAuthMail, MailError } = await import("@/lib/mail");
 
@@ -37,7 +37,7 @@ describe("the message", () => {
     expect(html).not.toContain("<Priya");
     expect(text).toContain("Sign in: https://app.example/auth/verify?token=a.b&next=%2Fw");
   });
-  it("names no one but Huemen.studio", () => {
+  it("names no one but Hueman.studio", () => {
     expect(renderAuthMail(MAIL).html).not.toMatch(/okra/i);
   });
 });
@@ -52,7 +52,7 @@ describe("sending through Resend", () => {
     expect(url).toBe("https://api.resend.com/emails");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer re_test_key");
     const body = JSON.parse(String(init.body));
-    expect(body).toMatchObject({ from: "Huemen.studio <studio@example.com>", to: ["priya@example.com"], subject: "Your sign-in link" });
+    expect(body).toMatchObject({ from: "Hueman.studio <studio@example.com>", to: ["priya@example.com"], subject: "Your sign-in link" });
     expect(body.text).toContain("Sign in:");
     expect(body.html).toContain("<a href=");
   });

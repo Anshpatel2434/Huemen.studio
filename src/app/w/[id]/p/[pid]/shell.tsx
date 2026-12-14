@@ -171,9 +171,9 @@ function Shell({ children, workspace, project, user, brief, layers, members, que
           // Docked beside the tools from 900px (its own column, so the canvas
           // is what is left); below that a sheet over the canvas, from the
           // bottom on a phone. Always with a close button.
-          <aside aria-label={leftTab === "layers" ? "Layers" : leftTab === "add" ? "Add" : "Huemen agent"} className={`${asked ? "flex" : "hidden min-[1200px]:flex"} absolute top-1 bottom-3 left-[72px] z-30 w-[min(300px,calc(100%-5.5rem))] min-[900px]:static min-[900px]:z-auto min-[900px]:w-[300px] min-[900px]:mt-1 min-[900px]:mb-3 shrink-0 rounded-2xl border border-hairline bg-paper shadow-[var(--shadow-overlay)] min-[900px]:shadow-none flex-col min-h-0 overflow-hidden max-sm:top-auto max-sm:bottom-[60px] max-sm:left-0 max-sm:w-full max-sm:h-[72%] max-sm:rounded-b-none max-sm:border-x-0`}>
+          <aside aria-label={leftTab === "layers" ? "Layers" : leftTab === "add" ? "Add" : "Hueman agent"} className={`${asked ? "flex" : "hidden min-[1200px]:flex"} absolute top-1 bottom-3 left-[72px] z-30 w-[min(300px,calc(100%-5.5rem))] min-[900px]:static min-[900px]:z-auto min-[900px]:w-[300px] min-[900px]:mt-1 min-[900px]:mb-3 shrink-0 rounded-2xl border border-hairline bg-paper shadow-[var(--shadow-overlay)] min-[900px]:shadow-none flex-col min-h-0 overflow-hidden max-sm:top-auto max-sm:bottom-[60px] max-sm:left-0 max-sm:w-full max-sm:h-[72%] max-sm:rounded-b-none max-sm:border-x-0`}>
             <div className="min-h-14 shrink-0 flex items-center pl-5 pr-2">
-              <span className="text-lg font-medium flex-1">{leftTab === "layers" ? "Layers" : leftTab === "add" ? "Add" : "Huemen agent"}</span>
+              <span className="text-lg font-medium flex-1">{leftTab === "layers" ? "Layers" : leftTab === "add" ? "Add" : "Hueman agent"}</span>
               <IconButton label="Close panel" onClick={closeLeft}><X size={18} /></IconButton>
             </div>
             {leftTab === "layers" ? (

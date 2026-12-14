@@ -104,7 +104,7 @@ export function parseRobots(txt: string): Robots {
     }
     if (key === "allow" || key === "disallow") {
       inRules = true;
-      if (!agents.some((a) => a === "*" || a.includes("huemen"))) continue;
+      if (!agents.some((a) => a === "*" || a.includes("hueman"))) continue;
       if (key === "disallow" && !value) continue;
       out.rules.push({ allow: key === "allow", path: value });
     }

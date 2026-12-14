@@ -217,9 +217,9 @@ function Sidebar({ nav }: { nav: ShellNav }) {
   return (
     <div className="flex-1 min-h-0 overflow-y-auto flex flex-col px-3 pb-3">
       {/* Wordmark */}
-      <Link href={home} className="flex items-center gap-2.5 min-h-14 px-1 shrink-0" aria-label={`Huemen.studio, ${workspace.name} home`}>
+      <Link href={home} className="flex items-center gap-2.5 min-h-14 px-1 shrink-0" aria-label={`Hueman.studio, ${workspace.name} home`}>
         <LogoMark size={26} />
-        <span className="text-base font-semibold tracking-[-0.01em]">Huemen<span className="text-ink-faint">.studio</span></span>
+        <span className="text-base font-semibold tracking-[-0.01em]">Hueman<span className="text-ink-faint">.studio</span></span>
       </Link>
 
       {/* Account and workspace switcher */}

@@ -525,7 +525,7 @@ const P = (t: Target, rest = "") => `/w/${t.tenantId}/p/${t.projectId}${rest}`;
 // -- routes under a workspace ------------------------------------------------------------------------------
 {
   on("src/app/w/[id]/brand/visual/tokens/route.ts", tokensRoute, "GET", (fn, t) => fn(request("GET", W(t, "/brand/visual/tokens")), params({ id: t.tenantId })), {
-    ok: (o) => { status(200)(o); expect((o as { text: string }).text).toContain('"$schema": "huemen.visual-core/1"'); },
+    ok: (o) => { status(200)(o); expect((o as { text: string }).text).toContain('"$schema": "hueman.visual-core/1"'); },
   });
   on("src/app/w/[id]/brand/voice/export/route.ts", voiceExport, "GET", (fn, t) => fn(request("GET", W(t, "/brand/voice/export")), params({ id: t.tenantId })), {
     ok: (o) => { status(200)(o); expect((o as { text: string }).text.toLowerCase()).toContain(MARK); },
@@ -761,7 +761,7 @@ describe("cross-tenant: endpoints opened by a signed link", { timeout: 30_000 },
     // With the oauth nonce cookie, plus the session cookie the jar adds.
     const withSession = (p: Person, state: string, nonce: string) => runAs(p, () => {
       const r = request("GET", "/");
-      const cookie = `${r.headers.get("cookie") ?? ""}; huemen_oauth=${encodeURIComponent(JSON.stringify({ n: nonce, v: null }))}`;
+      const cookie = `${r.headers.get("cookie") ?? ""}; hueman_oauth=${encodeURIComponent(JSON.stringify({ n: nonce, v: null }))}`;
       return callback.GET(new Request(new URL(`/connections/callback/google?state=${encodeURIComponent(state)}&code=abc`, getEnv().APP_URL), { headers: { cookie } }), params({ provider: "google" }));
     });
     const before = await fingerprint(fx.A);

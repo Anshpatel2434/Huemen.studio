@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * are still checked on the server for every page and action (lib/auth).
  */
 export function proxy(req: NextRequest) {
-  if (req.cookies.has("huemen_session")) return NextResponse.next();
+  if (req.cookies.has("hueman_session")) return NextResponse.next();
   const url = req.nextUrl.clone();
   const next = `${req.nextUrl.pathname}${req.nextUrl.search}`;
   url.pathname = "/login";

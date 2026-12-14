@@ -18,7 +18,7 @@
  *                   a box or a point on a visual, as a share of the PICTURE on it
  *   useJobWatch     follows queued picture work until it finishes
  *
- * Huemen components only: no browser dialogs, selects or prompts.
+ * Hueman components only: no browser dialogs, selects or prompts.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
