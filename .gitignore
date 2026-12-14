@@ -60,3 +60,7 @@ huemen-handover/
 *.env
 !.env.example
 deploy/Huemen-access.pdf
+
+# Client-supplied reference material (brains, brand files). Not ours to publish.
+sahil_gandhi_files/
+*_files/
