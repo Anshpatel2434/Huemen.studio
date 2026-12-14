@@ -67,8 +67,7 @@ export interface ProjectCard extends ProjectRow {
   /** The latest piece's status: draft, edited, approved — or null with no copy yet. */
   contentStatus: string | null;
   /** The latest piece's last voice check (0012), or null if never checked. */
-  voiceBand: "on_brand" | "drifting" | "off_brand" | null;
-  voiceScore: number | null;
+  voiceGate: "pass" | "fail" | null;
 }
 
 const toRow = (r: Record<string, unknown>): ProjectRow => ({
@@ -97,14 +96,14 @@ export async function listProjects(scope: SessionScope, opts: { archived?: boole
                 (SELECT count(*)::int FROM pillars x WHERE x.project_id = p.id) AS pillar_count,
                 (SELECT count(*)::int FROM content_items x WHERE x.project_id = p.id) AS content_count,
                 latest.hook AS first_hook, latest.status AS content_status,
-                latest.voice_band, latest.voice_score
+                latest.voice_gate
            FROM projects p
            LEFT JOIN LATERAL (
              SELECT id, completeness, niche FROM brand_profiles b WHERE b.project_id = p.id
               ORDER BY status='active' DESC, updated_at DESC LIMIT 1) bp ON true
            LEFT JOIN visual_identities vi ON vi.brand_profile_id = bp.id
            LEFT JOIN LATERAL (
-             SELECT hook, status, voice_band, voice_score FROM content_items x
+             SELECT hook, status, voice_gate FROM content_items x
               WHERE x.project_id = p.id ORDER BY created_at DESC LIMIT 1) latest ON true
           WHERE p.status = $1
           ORDER BY p.updated_at DESC`,
@@ -120,8 +119,7 @@ export async function listProjects(scope: SessionScope, opts: { archived?: boole
       contentCount: r.content_count,
       firstHook: r.first_hook ?? null,
       contentStatus: r.content_status ?? null,
-      voiceBand: r.voice_band ?? null,
-      voiceScore: r.voice_score ?? null,
+      voiceGate: r.voice_gate ?? null,
     }));
   });
 }

@@ -17,7 +17,7 @@ import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } f
 import { ArrowLeft, Check, FileUp, Lock, Mic, AlertTriangle, CheckCircle2, Circle, History, X } from "lucide-react";
 import { btnClass } from "@/components/btn";
 import { AgentDots, Badge, Alert } from "@/components/ui";
-import { ScoreMeter } from "@/components/composites";
+import { GateVerdict } from "@/components/composites";
 import {
   SOURCE_GROUPS, ingestLinkedIn, ingestText, ingestWhatsApp, splitPieces, stripEmail, type IngestedPiece,
 } from "@/lib/voice/ingest";
@@ -946,10 +946,10 @@ export function PayoffStep(props: {
   };
   missing: string[];
   confidence: number;
-  first: { id: string; name: string; hook: string | null; body: string | null; cta: string | null; score: number | null; band: string | null; fixes: string[] } | null;
+  first: { id: string; name: string; hook: string | null; body: string | null; cta: string | null; gate: "pass" | "fail" | null; fixes: string[] } | null;
   /** The first piece is still being written (a reload mid-write), or that write died. */
   firstState: "writing" | "failed" | null;
-  ownCheck: { excerpt: string; score: number; band: string; issues: string[] } | null;
+  ownCheck: { excerpt: string; gate: "pass" | "fail"; issues: string[] } | null;
 }) {
   const { tenantId } = props;
   const router = useRouter();
@@ -977,7 +977,6 @@ export function PayoffStep(props: {
     }
     router.refresh();
   });
-  const band = (b: string | null) => (b === "on_brand" ? "on" : b === "drifting" ? "drift" : "off") as "on" | "drift" | "off";
 
   return (
     <div className="flex flex-col gap-6">
@@ -1025,7 +1024,7 @@ export function PayoffStep(props: {
               {props.first.body && <p className="mt-3">{props.first.body}</p>}
               {props.first.cta && <p className="mt-3 text-ink-muted">{props.first.cta}</p>}
             </div>
-            {props.first.score != null && <ScoreMeter score={props.first.score} band={band(props.first.band)} />}
+            {props.first.gate && <GateVerdict gate={props.first.gate} />}
             {props.first.fixes.length > 0 && (
               <div className="text-sm">
                 <p className="font-medium mb-1">{props.first.fixes.length === 1 ? "One fix" : `${props.first.fixes.length} fixes`} to make it more you</p>
@@ -1045,7 +1044,7 @@ export function PayoffStep(props: {
 
       {props.ownCheck && (
         <Section title="A check on something you already wrote" sub={<span className="italic">“{props.ownCheck.excerpt}”</span>}>
-          <ScoreMeter score={props.ownCheck.score} band={band(props.ownCheck.band)} />
+          <GateVerdict gate={props.ownCheck.gate} count={props.ownCheck.issues.length} />
           {props.ownCheck.issues.length ? (
             <ul className="flex flex-col gap-1.5 text-sm">{props.ownCheck.issues.map((i) => <li key={i} className="flex gap-2"><Circle size={8} className="mt-2 shrink-0 fill-current" aria-hidden="true" /> {i}</li>)}</ul>
           ) : (

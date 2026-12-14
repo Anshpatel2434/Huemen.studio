@@ -18,7 +18,7 @@
  * under "On brand", the same way a must-fix finding from the code does.
  */
 import type { JudgeResult, LineFinding } from "@/lib/ai/tasks";
-import { bandFor, MUST_FIX_CAP, type VoiceCheckResult, type VoiceIssue } from "./check";
+import { type VoiceIssue } from "./check";
 import { ANTI_AI_PHRASES } from "./platforms";
 import { CLAIM_MESSAGE, unsupportedClaims, type UnsupportedClaim } from "./facts";
 import type { VoiceIndex } from "./types";
@@ -123,17 +123,19 @@ export function applyFinding(text: string, f: Pick<LineFinding, "line" | "fix" |
 }
 
 /**
- * The verdict once the line findings are in. The code's score stands; each
- * line that is off brand takes a little more, and any of them caps it under
- * "On brand", so a piece is never "On brand" beside a list of line clashes.
+ * How many lines were read as drifting or off.
+ *
+ * This used to fold them into the gate's number, which was the thing his
+ * judgement-is-not-measurement.md forbids: the line verdicts are READ, the
+ * gate is MEASURED, and turning one into arithmetic on the other produces a
+ * number nobody measured. They are now reported side by side and never
+ * combined. (14 December.)
  */
-export function withLineFindings<T extends VoiceCheckResult>(result: T, lines: Pick<LineFinding, "verdict">[] | null | undefined): T {
-  const off = (lines ?? []).filter((l) => l.verdict === "off").length;
-  const drift = (lines ?? []).filter((l) => l.verdict === "drift").length;
-  if (!off && !drift) return result;
-  let score = Math.max(0, result.score - Math.min(30, off * 6 + drift * 3));
-  if (off > 0 || drift >= 3) score = Math.min(score, MUST_FIX_CAP);
-  return { ...result, score, band: bandFor(score) };
+export function readCount(lines: Pick<LineFinding, "verdict">[] | null | undefined): { drift: number; off: number } {
+  return {
+    drift: (lines ?? []).filter((l) => l.verdict === "drift").length,
+    off: (lines ?? []).filter((l) => l.verdict === "off").length,
+  };
 }
 
 /** Whether the list holds anything that must be fixed before the piece can be on brand. */

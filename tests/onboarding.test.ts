@@ -17,7 +17,7 @@ import {
 } from "@/lib/data/onboarding";
 import { listProjects } from "@/lib/data/projects";
 import { loadVisualIdentity, saveVisualIdentity } from "@/lib/data/foundation";
-import { scoreContentItem } from "@/lib/data/check";
+import { checkContentItem } from "@/lib/data/check";
 import {
   approvedPieceCount, approvedSince, decideEditProposal, decideProposal, listEditProposals, listProposals, recordEdit,
   restoreVersion, writePack, type Actor,
@@ -371,7 +371,7 @@ describe("closing the flow plan", () => {
     expect((await pack()).version).toBe(version);
   });
 
-  it("remembers a piece's voice score for the Library, without counting it as an edit (0012)", async () => {
+  it("remembers a piece's verdict for the Library, without counting it as an edit (0012, 0029)", async () => {
     if (!dbReachable) return;
     const id = await startPiece(W, { topic: "Scored" });
     const P: ProjectScope = { ...W, projectId: id };
@@ -380,13 +380,12 @@ describe("closing the flow plan", () => {
       (await withTenantSession(W, (c) => c.query<{ updated_at: Date }>("SELECT updated_at FROM content_items WHERE id = $1", [itemId]))).rows[0].updated_at.toISOString();
     const before = await edited();
 
-    const r = await scoreContentItem(P, itemId);
+    const r = await checkContentItem(P, itemId);
     expect(r).not.toBeNull();
     expect(await edited()).toBe(before);
 
     const card = (await listProjects(W)).find((x) => x.id === id)!;
-    expect(card.voiceScore).toBe(r!.score);
-    expect(card.voiceBand).toBe(r!.band);
+    expect(card.voiceGate).toBe(r!.gate);
     expect(card.contentStatus).toBe("edited");
   });
 

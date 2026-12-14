@@ -119,7 +119,7 @@ export default async function OnboardingPage({ params, searchParams }: PageProps
           <DraftScreen
             tenantId={id}
             name={p.displayName.includes("@") ? "" : p.displayName}
-            first={first && { id: first.id, hook: draft?.hook ?? null, body: draft?.body ?? null, cta: draft?.cta ?? null, score: check?.score ?? null, band: check?.band ?? null }}
+            first={first && { id: first.id, hook: draft?.hook ?? null, body: draft?.body ?? null, cta: draft?.cta ?? null, gate: check?.gate ?? null }}
             state={fp?.state === "writing" && !firstPieceStale(fp, Date.now()) ? "writing" : fp?.state === "writing" || fp?.state === "failed" ? (draft ? null : "failed") : null}
             reason={fp?.state === "failed" && !draft ? fp.reason ?? null : null}
           />

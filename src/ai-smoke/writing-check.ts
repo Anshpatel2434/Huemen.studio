@@ -20,7 +20,7 @@ async function main() {
   const { startPiece } = await import("@/lib/data/create");
   const { generateContent, listContent, regenerateWithSteer } = await import("@/lib/data/content");
   const { checkText, judgeText, rewriteText } = await import("@/lib/data/check");
-  const { withLineFindings } = await import("@/lib/voice/judge");
+  const { readCount } = await import("@/lib/voice/judge");
   const { listPillars } = await import("@/lib/data/planning");
   const { loadBrandContext } = await import("@/lib/context/context-loader");
   const { withTenantSession } = await import("@/db/session");
@@ -38,7 +38,7 @@ async function main() {
     const item = (await listContent(scope)).find((i) => i.id === id)!;
     const text = [item.hook, item.body, item.cta].filter(Boolean).join("\n\n");
     const check = await checkText(scope, text, "linkedin", { copyCheck: true });
-    console.log(`\n===== ${label} (${words(text)} words, score ${check.score} ${check.band}, placeholders ${item.placeholders.length}, odd chars ${JSON.stringify(odd(text))})`);
+    console.log(`\n===== ${label} (${words(text)} words, gate ${check.gate}, placeholders ${item.placeholders.length}, odd chars ${JSON.stringify(odd(text))})`);
     console.log(`HOOK: ${item.hook}\nBODY: ${item.body}\nCTA: ${item.cta}`);
     console.log("findings:", check.issues.map((i) => i.message).join(" | ") || "none");
     const logs = await withTenantSession(scope, async (c) => (await c.query("SELECT count(*)::int AS n FROM generation_logs WHERE content_item_id = $1", [id])).rows[0].n);
@@ -79,8 +79,8 @@ async function main() {
     const check = await checkText(ws, hype, "linkedin");
     await pace();
     const findings = await judgeText(ws, hype, "linkedin");
-    const verdict = withLineFindings(check, findings.filter((f) => f.verdict !== "on"));
-    console.log(`\n===== CHECK on hype copy: code score ${check.score} ${check.band}; with line findings ${verdict.score} ${verdict.band}`);
+    const read = readCount(findings.filter((f) => f.verdict !== "on"));
+    console.log(`\n===== CHECK on hype copy: gate ${check.gate}; lines read as drifting ${read.drift}, off ${read.off}`);
     console.log("code findings:", check.issues.map((i) => `${i.message}${i.excerpt ? ` [${i.excerpt}]` : ""}`).join(" | "));
     for (const f of findings) console.log(`- [${f.verdict}] "${f.line}"\n    quote: "${f.quote}"\n    why: ${f.why}\n    fix: ${f.remove ? "(cut the line)" : f.fix || "(no usable fix)"}`);
   }
@@ -88,7 +88,7 @@ async function main() {
     await pace();
     const text = await rewriteText(ws, hype, "linkedin");
     const check = await checkText(ws, text, "linkedin");
-    console.log(`\n===== REWRITE in my voice (${words(text)} words, score ${check.score} ${check.band}, odd chars ${JSON.stringify(odd(text))})\n${text}`);
+    console.log(`\n===== REWRITE in my voice (${words(text)} words, gate ${check.gate}, odd chars ${JSON.stringify(odd(text))})\n${text}`);
     console.log("findings:", check.issues.map((i) => i.message).join(" | ") || "none");
   }
   console.log(`\nmodel calls made: ${calls}`);

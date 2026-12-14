@@ -31,7 +31,7 @@ import { getSession } from "@/lib/auth";
 import { resolveScope } from "@/lib/auth/scope";
 import { getProject, unlockStage, type ProjectRow, type ProjectScope } from "@/lib/data/projects";
 import { streamContent, TOPIC_MAX } from "@/lib/data/content";
-import { scoreProject } from "@/lib/data/check";
+import { checkProject } from "@/lib/data/check";
 import { userMessage } from "@/lib/ai/errors";
 import { FORMATS } from "@/lib/content/formats";
 import { uuidOrNull } from "@/lib/content/ids";
@@ -86,7 +86,7 @@ export async function POST(req: Request, ctx: RouteContext<"/w/[id]/p/[pid]/cont
           else if (ev.type === "replace") send({ t: "r", v: ev.text });
           else {
             await unlockStage(scope, "content").catch(() => undefined);
-            await scoreProject(scope).catch(() => undefined);
+            await checkProject(scope).catch(() => undefined);
             try { revalidatePath(`/w/${id}/p/${pid}`, "layout"); } catch { /* no request scope */ }
             send({ t: "saved", id: ev.id });
           }

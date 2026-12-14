@@ -22,7 +22,7 @@ import { DeleteProjectModal } from "@/components/delete-project-modal";
 import { STAGES, STAGE_LABEL, stageIndex, type Stage } from "@/lib/projects/stages";
 import { WhatsNew } from "./whats-new";
 import { BriefPrompt, NewProjectModal } from "./create-project";
-import { BandPill, STATUS_LABEL, BAND_LABEL, ago, type Project } from "./project-bits";
+import { GatePill, STATUS_LABEL, GATE_LABEL, ago, type Project } from "./project-bits";
 import { formatByKey } from "@/lib/content/formats";
 import { PLATFORM_RULES } from "@/lib/voice/platforms";
 import {
@@ -31,7 +31,7 @@ import {
 } from "../project-actions";
 
 
-// The Library's filters (plan, Flows 5–7): platform, status and band.
+// The Library's filters (plan, Flows 5–7): platform, status and the check.
 const platformOf = (p: Project) => (p.format ? formatByKey(p.format).platform ?? null : null);
 type View = "recents" | "all" | "archived";
 type Sort = "edited" | "name" | "created";
@@ -51,9 +51,9 @@ export function ProjectsHome({ tenantId, workspaceName, projects, view, initialQ
   const [stage, setStage] = useState<Stage | "all">("all");
   const [platform, setPlatform] = useState<string>("all");
   const [status, setStatus] = useState<string>("all");
-  const [band, setBand] = useState<string>("all");
+  const [gate, setGate] = useState<string>("all");
   const platforms = useMemo(() => [...new Set(projects.map(platformOf).filter((x): x is string => !!x))], [projects]);
-  const filtered = stage !== "all" || platform !== "all" || status !== "all" || band !== "all";
+  const filtered = stage !== "all" || platform !== "all" || status !== "all" || gate !== "all";
   const [sort, setSort] = useState<Sort>("edited");
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [creating, setCreating] = useState<null | "blank" | "copy">(null);
@@ -64,13 +64,13 @@ export function ProjectsHome({ tenantId, workspaceName, projects, view, initialQ
       (stage === "all" || p.stage === stage) &&
       (platform === "all" || platformOf(p) === platform) &&
       (status === "all" || (p.contentStatus ?? "none") === status) &&
-      (band === "all" || (p.contentStatus ? (p.voiceBand ?? "unchecked") : null) === band) &&
+      (gate === "all" || (p.contentStatus ? (p.voiceGate ?? "unchecked") : null) === gate) &&
       `${p.name} ${p.niche ?? ""}`.toLowerCase().includes(q.toLowerCase()));
     list = [...list].sort((a, b) =>
       sort === "name" ? a.name.localeCompare(b.name) : sort === "created" ? b.createdAt.localeCompare(a.createdAt) : b.updatedAt.localeCompare(a.updatedAt),
     );
     return view === "recents" ? list.slice(0, 12) : list;
-  }, [projects, q, stage, platform, status, band, sort, view]);
+  }, [projects, q, stage, platform, status, gate, sort, view]);
 
   const title = view === "all" ? "All projects" : view === "archived" ? "Archived" : "Recents";
   const tabs: { v: View; label: string }[] = [
@@ -151,7 +151,7 @@ export function ProjectsHome({ tenantId, workspaceName, projects, view, initialQ
               <Dropdown label={platform === "all" ? "All platforms" : PLATFORM_RULES[platform]?.label ?? platform} options={[["all", "All platforms"], ...platforms.map((x) => [x, PLATFORM_RULES[x]?.label ?? x] as [string, string])]} onPick={setPlatform} />
             )}
             <Dropdown label={status === "all" ? "Any status" : STATUS_LABEL[status]} options={[["all", "Any status"], ...Object.entries(STATUS_LABEL)]} onPick={setStatus} />
-            <Dropdown label={band === "all" ? "Any band" : BAND_LABEL[band]} options={[["all", "Any band"], ...Object.entries(BAND_LABEL)]} onPick={setBand} />
+            <Dropdown label={gate === "all" ? "Any check" : GATE_LABEL[gate]} options={[["all", "Any check"], ...Object.entries(GATE_LABEL)]} onPick={setGate} />
             <Dropdown label={sort === "edited" ? "Last edited" : sort === "name" ? "Alphabetical" : "Date created"} options={[["edited", "Last edited"], ["name", "Alphabetical"], ["created", "Date created"]]} onPick={(v) => setSort(v as Sort)} />
             <Segmented
               label="Layout"
@@ -193,7 +193,7 @@ export function ProjectsHome({ tenantId, workspaceName, projects, view, initialQ
                       {p.starred && <Star size={12} className="fill-current text-accent shrink-0" />}
                     </Link>
                     <span className="text-ink-muted">{stageIndex(p.stage) + 1}. {STAGE_LABEL[p.stage]}</span>
-                    <span><BandPill p={p} /></span>
+                    <span><GatePill p={p} /></span>
                     <span className="text-ink-muted" suppressHydrationWarning>{ago(p.updatedAt)}</span>
                     <CardMenu p={p} tenantId={tenantId} archived={view === "archived"} />
                   </div>
@@ -313,7 +313,7 @@ function ProjectCard({ p, tenantId, archived }: { p: Project; tenantId: string; 
           <span className="flex items-center gap-1.5 min-w-0"><span className="block text-sm font-medium truncate">{p.name}</span></span>
           <span className="block text-xs text-ink-faint" suppressHydrationWarning>{archived ? "Archived" : "Edited"} {ago(p.updatedAt)}</span>
         </span>
-        <BandPill p={p} />
+        <GatePill p={p} />
       </div>
       </Link>
     </div>

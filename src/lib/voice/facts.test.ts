@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { unsupportedClaims } from "./facts";
-import { checkDraft, MUST_FIX_CAP } from "./check";
+import { checkDraft } from "./check";
 import { vetFindings } from "./judge";
 import { EMPTY_INDEX } from "./types";
 
@@ -112,15 +112,14 @@ describe("QA 2026-11-17 drafts (the sentences the run reported)", () => {
 });
 
 describe("checkDraft on the brand check", () => {
-  it("turns a flagged claim into a must-fix finding and caps the score below On brand", () => {
+  it("turns a flagged claim into a must-fix finding, which fails the gate", () => {
     const r = checkDraft("I built four products in two years. Nobody believes it until they see them.", EMPTY_INDEX, {
       grounding: "Their brief: they sell coaching.",
     });
     const claim = r.issues.find((i) => i.code === "unsupported_claim");
     expect(claim?.mustFix).toBe(true);
     expect(claim?.severity).toBe("warning");
-    expect(r.score).toBeLessThanOrEqual(MUST_FIX_CAP);
-    expect(r.band).not.toBe("on_brand");
+    expect(r.gate).toBe("fail");
   });
 
   it("does not check facts when no grounding is given (nothing to check against)", () => {
@@ -135,7 +134,7 @@ describe("checkDraft on the brand check", () => {
     const limit = r.issues.find((i) => i.code === "platform_limit");
     expect(limit?.mustFix).toBe(true);
     expect(limit?.message).toContain(`${post.length} characters`);
-    expect(r.score).toBeLessThanOrEqual(MUST_FIX_CAP);
+    expect(r.gate).toBe("fail");
   });
 
   it("does not flag an X post at or under 280 characters", () => {

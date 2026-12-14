@@ -26,7 +26,7 @@ const PIECES_SHOWN = 3;
  */
 const READABLE_SPAN = 600;
 
-export type MapPiece = { id: string; name: string; hook: string | null; format: string | null; status: string | null; score: number | null };
+export type MapPiece = { id: string; name: string; hook: string | null; format: string | null; status: string | null; gate: "pass" | "fail" | null };
 export type BriefRow = { label: string; ok: boolean; note: string };
 
 type Props = {
@@ -470,7 +470,7 @@ function PieceBranch({ base, list, onDraft }: { base: string; list: MapPiece[]; 
                 href={`${base}/p/${x.id}/content`}
                 icon={<PenLine size={11} className="text-ink-faint shrink-0" aria-hidden="true" />}
                 title={x.hook || "No copy yet"}
-                note={[x.format ? formatByKey(x.format).label : null, x.status, x.score != null ? `${x.score}/100` : null].filter(Boolean).join(" · ")}
+                note={[x.format ? formatByKey(x.format).label : null, x.status, x.gate === "fail" ? "needs fixing" : x.gate === "pass" ? "clear" : null].filter(Boolean).join(" · ")}
               />
             </Node>
           </div>

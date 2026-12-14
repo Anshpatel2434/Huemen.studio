@@ -49,7 +49,7 @@ export default async function PillarsPage({ params, searchParams }: PageProps<"/
   const pieces: Record<string, MapPiece[]> = {};
   for (const pr of projects) {
     if (!pr.pillarId) continue;
-    (pieces[pr.pillarId] ??= []).push({ id: pr.id, name: pr.name, hook: pr.firstHook, format: pr.format, status: pr.contentStatus, score: pr.voiceScore });
+    (pieces[pr.pillarId] ??= []).push({ id: pr.id, name: pr.name, hook: pr.firstHook, format: pr.format, status: pr.contentStatus, gate: pr.voiceGate });
   }
 
   return (

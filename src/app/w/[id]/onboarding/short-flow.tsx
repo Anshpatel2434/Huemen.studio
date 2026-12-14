@@ -19,7 +19,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { ArrowLeft, Check, Circle, FileUp, ImagePlus, Loader2, Plus, X } from "lucide-react";
 import { btnClass } from "@/components/btn";
 import { AgentDots } from "@/components/ui";
-import { ScoreMeter } from "@/components/composites";
+import { GateVerdict } from "@/components/composites";
 import { ingestLinkedIn, ingestText, splitPieces, stripEmail, type IngestedPiece } from "@/lib/voice/ingest";
 import { WORDS, MIN_PICKS, MAX_PICKS } from "@/lib/voice/words";
 import { MAX_REFERENCES, type LookReading } from "@/lib/visual/core";
@@ -832,7 +832,7 @@ export function WordsScreen({ tenantId, saved }: { tenantId: string; saved: stri
 export function DraftScreen({ tenantId, name, first, state, reason = null }: {
   tenantId: string;
   name: string;
-  first: { id: string; hook: string | null; body: string | null; cta: string | null; score: number | null; band: string | null } | null;
+  first: { id: string; hook: string | null; body: string | null; cta: string | null; gate: "pass" | "fail" | null } | null;
   /** The write in flight or failed, from the server checkpoint. */
   state: "writing" | "failed" | null;
   /** Why the last write failed, in plain words (a limit and when it frees up). */
@@ -915,7 +915,7 @@ export function DraftScreen({ tenantId, name, first, state, reason = null }: {
                 {first.body?.split(/\n{2,}/).map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
                 {first.cta && <p className="text-ink-muted">{first.cta}</p>}
               </div>
-              {first.score != null && <div className="border-t border-hairline pt-4"><ScoreMeter score={first.score} band={first.band === "on_brand" ? "on" : first.band === "drifting" ? "drift" : "off"} /></div>}
+              {first.gate && <div className="border-t border-hairline pt-4"><GateVerdict gate={first.gate} /></div>}
             </>
           )}
           {!busy && !has && (

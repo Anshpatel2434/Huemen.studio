@@ -10,8 +10,19 @@
  * model's job and lives elsewhere. Keeping the two apart means the cheap check
  * runs on every keystroke and the expensive one runs when it is worth it.
  *
- * It WARNS. It does not block (question 23): blocking someone's own writing on
- * a machine score is how you lose the person whose voice it is.
+ * This is the GATE (his 02-judge/the-judge.md): measured, counted, not judged.
+ * A piece that fails it is not judged at all — there is no point reading for
+ * voice in something that still has a placeholder in it.
+ *
+ * It returns a pass or a fail and the measurements behind it. It does NOT
+ * return a score. His judgement-is-not-measurement.md: "A check is either
+ * measured or read. A read check never returns a number that looks measured",
+ * and under Never, "give a score nobody measured". We measured the findings;
+ * nobody measured the 87. Removed 14 December.
+ *
+ * A fail does not block publishing (question 23) — it is their brand, not
+ * ours. It decides what the UI leads with and whether the model is worth
+ * spending on.
  *
  * Pure — no I/O.
  */
@@ -31,51 +42,47 @@ export interface VoiceIssue {
   /** The offending text, where there is one, so the UI can highlight it. */
   excerpt?: string;
   /**
-   * How many times this was broken. The cost scales with it (capped), so a
-   * draft with three exclamation marks in a voice that uses none scores below
-   * one that slipped once — without a single finding swallowing the whole
-   * score.
+   * How many times this was broken. Reported, not weighted: three exclamation
+   * marks in a voice that uses none is "three", and the person can see that it
+   * is three.
    */
   weight?: number;
   /**
-   * A finding the piece cannot be "On brand" with, whatever else is right: a
-   * word they never use, a stock phrase, a mark that is not theirs, a
-   * placeholder, a hard platform limit, a length far outside their own. One
-   * of these caps the score just under the on-brand line, so the band and
-   * the findings can never disagree (2026-11-17: 92 "On brand" beside a
-   * placeholder and double the usual length).
+   * A finding the gate fails on, whatever else is right: a word they never
+   * use, a stock phrase, a mark that is not theirs, a placeholder, a hard
+   * platform limit, a length far outside their own.
    */
   mustFix?: boolean;
 }
 
 /**
- * The three bands from design system §15.3. Publishing is never blocked in any
- * of them — it is their brand, not ours — but the band decides what the UI
- * leads with: findings collapsed, findings open, or the rewrite made primary.
+ * Pass or fail, and nothing in between. There is no middle band, because a
+ * middle band is a score with three values: it tells the person the piece is
+ * "drifting" without saying which thing is wrong, which is the fault his
+ * judgement-is-not-measurement.md names.
  *
- * The 85 and 60 thresholds are the document's own starting point, not a
- * finding. They are meant to be re-set from real check data (§18).
+ * Fail means at least one thing was counted and came out wrong: a word they
+ * never use, a mark that is not theirs, a placeholder, a hard platform limit,
+ * a claim nothing supports, a length far outside their own range. Every one of
+ * those is in `issues` with its count.
+ *
+ * Warnings and notes do not fail the gate. They are observations handed to the
+ * person, not faults.
  */
-export type ScoreBand = "on_brand" | "drifting" | "off_brand";
+export type GateResult = "pass" | "fail";
 
-export function bandFor(score: number): ScoreBand {
-  if (score >= 85) return "on_brand";
-  if (score >= 60) return "drifting";
-  return "off_brand";
-}
-
-export const BAND_LABEL: Record<ScoreBand, string> = {
-  on_brand: "On brand",
-  drifting: "Drifting",
-  off_brand: "Off brand",
+export const GATE_LABEL: Record<GateResult, string> = {
+  pass: "Clear",
+  fail: "Needs fixing",
 };
 
 export interface VoiceCheckResult {
-  /** 0–100. Starts at 100; every issue costs. */
-  score: number;
-  band: ScoreBand;
+  gate: GateResult;
   issues: VoiceIssue[];
 }
+
+/** A finding the gate fails on: counted, and wrong by the person's own rule. */
+export const failsGate = (i: VoiceIssue): boolean => i.severity === "error" || i.mustFix === true;
 
 export interface CheckOptions {
   /** Platform key from lib/voice/platforms, e.g. "linkedin". */
@@ -101,9 +108,6 @@ export interface CheckOptions {
    */
   grounding?: string;
 }
-
-/** The highest score a piece with a must-fix finding can have: one under "On brand". */
-export const MUST_FIX_CAP = 84;
 
 /** Eight words in a row matching their writing is a copy, not a rhythm. */
 const COPY_RUN = 8;
@@ -197,7 +201,6 @@ function platformIssues(text: string, m: ReturnType<typeof measurePiece>, channe
   return out;
 }
 
-const COST: Record<IssueSeverity, number> = { error: 20, warning: 10, note: 4 };
 
 /** Punctuation marks the check can speak about, with the name the user uses. */
 const MARK_NAMES: Partial<Record<keyof PunctuationRates, string>> = {
@@ -270,8 +273,7 @@ export function checkDraft(
   const text = draft.trim();
   if (!text)
     return {
-      score: 0,
-      band: "off_brand",
+      gate: "fail",
       issues: [{ code: "empty", severity: "error", message: "There is nothing to check yet." }],
     };
 
@@ -470,22 +472,8 @@ export function checkDraft(
       issues.push({ code: "missing_must", severity: "note", message: "You usually drop in one very short line." });
   }
 
-  // A repeated break costs more than a single one, up to three times the base,
-  // so a draft that breaks one habit three times can reach "off brand" where
-  // before every finding cost the same and nothing realistic ever did.
-  // The hard rules (a never-word, a stock phrase, a mark or hashtag that is
-  // not theirs, a placeholder) are counted one by one and cost up to five
-  // times the base: eight exclamation marks and a stock phrase is off brand,
-  // not "drifting".
-  const raw = Math.max(
-    0,
-    issues.reduce((s, i) => s - COST[i.severity] * Math.min(HARD_RULES.has(i.code) ? 5 : 3, Math.max(1, i.weight ?? 1)), 100),
-  );
-  // And the band follows the findings: with something that has to be fixed
-  // on the list, the piece is not on brand yet, whatever the arithmetic says.
-  const score = issues.some((i) => i.mustFix) ? Math.min(raw, MUST_FIX_CAP) : raw;
-  return { score, band: bandFor(score), issues };
+  // No arithmetic. The gate is the findings: anything counted and wrong fails
+  // it, and the person reads which thing rather than a number standing in for
+  // all of them.
+  return { gate: issues.some(failsGate) ? "fail" : "pass", issues };
 }
-
-/** The findings counted occurrence by occurrence (see the score above). */
-const HARD_RULES = new Set(["never_word", "watch_phrase", "punctuation_unused", "hashtags_unused", "placeholder"]);

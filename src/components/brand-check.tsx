@@ -5,12 +5,13 @@
  * halves as the Check page. The code check scores it instantly; the line
  * findings, each with a fix in the person's voice, follow from a model call.
  *
- * The band decides what leads, never whether you may publish:
+ * The verdict decides what leads, never whether you may publish:
  *   on brand  → Export is the primary action, findings fold away
  *   drifting  → findings open, each fix applied in place
  *   off brand → "Rewrite in my voice" becomes primary
  *
- * The band follows the findings (lib/voice/judge withLineFindings): a line the
+ * The gate and the reading sit side by side, never combined into a number
+ * (14 December). A line the
  * reading marks off brand caps the score under "On brand", so the number and
  * the list beside it never disagree.
  *
@@ -24,17 +25,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ArrowRight, Wand2, WandSparkles } from "lucide-react";
-import { ScoreMeter, Findings, type Finding } from "@/components/composites";
+import { GateVerdict, Findings, type Finding } from "@/components/composites";
 import { useCanvasHistory } from "@/components/canvas-edit";
 import { AgentDots, useToast } from "@/components/ui";
 import { btnClass } from "@/components/btn";
 import type { LineFinding } from "@/lib/ai/tasks";
-import { hasLine, withLineFindings } from "@/lib/voice/judge";
+import { failsGate } from "@/lib/voice/check";
+import { hasLine } from "@/lib/voice/judge";
 import {
   applyFixAction, checkContentItemAction, judgeContentItemAction, patchContentAction, rewriteContentItemAction, type BrandCheckResult,
 } from "@/app/w/[id]/p/[pid]/content/actions";
 
-const BAND: Record<string, "on" | "drift" | "off"> = { on_brand: "on", drifting: "drift", off_brand: "off" };
 const VERDICT: Record<string, "on" | "drift" | "off"> = { error: "off", warning: "drift", note: "drift" };
 
 export function BrandCheck({ tenantId, projectId, itemId, copy, limit }: {
@@ -119,8 +120,7 @@ export function BrandCheck({ tenantId, projectId, itemId, copy, limit }: {
   // Only findings whose line is still in the copy: an applied fix leaves the
   // list, an undone one comes back, and the rest stay where they were.
   const open = (lines ?? []).filter((f) => hasLine(copy, f.line));
-  const shown = res ? withLineFindings(res, open) : null;
-  const band = shown ? BAND[shown.band] : null;
+  const failing = res ? res.issues.filter(failsGate).length : 0;
   const codeFindings: Finding[] = (res?.issues ?? []).map((i) => ({
     verdict: i.mustFix ? "off" : VERDICT[i.severity] ?? "drift",
     text: i.message,
@@ -162,25 +162,25 @@ export function BrandCheck({ tenantId, projectId, itemId, copy, limit }: {
           {copy.length} of {limit.max} characters on {limit.label}{over > 0 ? `. ${over} over: cut it, or write it as a thread.` : "."}
         </p>
       )}
-      {!res || !shown ? (
+      {!res ? (
         <button onClick={run} disabled={checking} aria-busy={checking} className={`${btnClass("primary", "sm")} w-full`}>
           {checking ? <><AgentDots /> Checking</> : <><WandSparkles size={14} aria-hidden="true" /> Check against brand</>}
         </button>
       ) : (
         <>
           <div className={`flex flex-col gap-3 ${stale ? "opacity-60" : ""}`}>
-            <ScoreMeter score={shown.score} band={band ?? undefined} />
-            {band === "on" && !stale && (
+            <GateVerdict gate={res.gate} count={failing} />
+            {res.gate === "pass" && !stale && (
               <Link href={`/w/${tenantId}/p/${projectId}/export`} className={`${btnClass("primary", "sm")} w-full`}>
                 Export <ArrowRight size={14} aria-hidden="true" />
               </Link>
             )}
-            {band === "off" && !stale && (
+            {res.gate === "fail" && !stale && (
               <button type="button" disabled={working} onClick={rewrite} className={`${btnClass("primary", "sm")} w-full`}>
                 {working ? <><AgentDots /> Rewriting</> : <><Wand2 size={14} aria-hidden="true" /> Rewrite in my voice</>}
               </button>
             )}
-            {band === "on" ? (
+            {res.gate === "pass" ? (
               <details>
                 <summary className="cursor-pointer min-h-11 flex items-center text-xs text-ink-muted">Details</summary>
                 {list}

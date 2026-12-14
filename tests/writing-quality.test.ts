@@ -1,7 +1,7 @@
 /**
  * The 2026-11-17 writing-quality round (two QA passes with a real model):
  * what a draft is told, what the code does to model text, how the brand check
- * scores and vets, and the content plumbing around it (traceability, history
+ * checks and vets, and the content plumbing around it (traceability, history
  * labels, topics, ids, exports, the calendar).
  *
  * The first half is pure. The second half runs against the database with the
@@ -20,8 +20,8 @@ import { findPlaceholders, pieceText, isHookSet } from "@/lib/content/formats";
 import { angleLine } from "@/lib/content/angles";
 import { isUuid, uuidOrNull } from "@/lib/content/ids";
 import { currentVersionId, versionLabel, type VersionRow } from "@/lib/content/history";
-import { bandFor, checkDraft, findPhrase, MUST_FIX_CAP } from "@/lib/voice/check";
-import { applyFinding, flaggedPhrases, hasLine, vetFindings, withLineFindings } from "@/lib/voice/judge";
+import { checkDraft, failsGate, findPhrase } from "@/lib/voice/check";
+import { applyFinding, flaggedPhrases, hasLine, readCount, vetFindings } from "@/lib/voice/judge";
 import { EMPTY_INDEX } from "@/lib/voice/types";
 import { buildMarkdown, escapeMarkdownText, exportFileName } from "@/lib/export/markdown";
 import { createProject, getProject, type ProjectScope, type WorkspaceScope } from "@/lib/data/projects";
@@ -143,15 +143,14 @@ describe("placeholders are found by code (A2)", () => {
     expect(findPlaceholders("It cost $[Placeholder] and [PLACEHOLDER: client name].")).toEqual(["$[Placeholder]", "[PLACEHOLDER: client name]"]);
     expect(findPlaceholders("An input placeholder, and [a bracketed aside].")).toEqual([]);
   });
-  it("is a must-fix finding: the piece can never be on brand with one in it", () => {
+  it("is a must-fix finding: a piece with one in it fails the gate", () => {
     const r = checkDraft("Send the numbers on Friday. We saved [placeholder] hours.", EMPTY_INDEX);
     const hit = r.issues.find((i) => i.code === "placeholder")!;
     expect(hit.message).toBe("A placeholder is still in the copy.");
     expect(hit.mustFix).toBe(true);
     expect(hit.severity).toBe("error");
-    expect(r.score).toBeLessThanOrEqual(MUST_FIX_CAP);
-    expect(r.band).not.toBe("on_brand");
-    expect(checkDraft("Send the numbers on Friday.", EMPTY_INDEX).band).toBe("on_brand");
+    expect(r.gate).toBe("fail");
+    expect(checkDraft("Send the numbers on Friday.", EMPTY_INDEX).gate).toBe("pass");
   });
   it("helpers for the Content step", () => {
     expect(pieceText({ hook: " Hook ", body: "Body\n\nMore", cta: "" })).toBe("Hook\n\nBody\n\nMore");
@@ -160,31 +159,31 @@ describe("placeholders are found by code (A2)", () => {
   });
 });
 
-// ------------------------------------------------------- B1, B4: the score ---
+// ------------------------------------------------------ B1, B4: the gate ---
 
-describe("the band follows the findings (B1, B4)", () => {
+describe("the gate follows the findings (B1, B4)", () => {
   const noBang = { ...EMPTY_INDEX, punctuation: { exclamation: { allowed: false } } } as typeof EMPTY_INDEX;
 
-  it("counts hard-rule breaks one by one: hype copy is off brand, not drifting", () => {
+  it("counts hard-rule breaks one by one, and hype copy fails the gate", () => {
     const hype = "This is HUGE! Our game-changing launch is here! Wow! So excited! Join us! Now! Today! Go! #growth #winning #blessed";
     const r = checkDraft(hype, noBang, { channel: "linkedin", corpusPieces: 12, hashtagsPerPiece: 0 });
     expect(r.issues.find((i) => i.code === "punctuation_unused")!.weight).toBe(8);
     expect(r.issues.find((i) => i.code === "hashtags_unused")!.weight).toBe(3);
     expect(r.issues.some((i) => i.code === "watch_phrase" && i.mustFix)).toBe(true);
-    expect(r.band).toBe("off_brand");
+    expect(r.gate).toBe("fail");
   });
   it("does not call hashtags a break without a real corpus that has none", () => {
     expect(checkDraft("A line. #tag", EMPTY_INDEX, { corpusPieces: 12, hashtagsPerPiece: 1.5 }).issues.map((i) => i.code)).not.toContain("hashtags_unused");
     expect(checkDraft("A line. #tag", EMPTY_INDEX, { corpusPieces: 1, hashtagsPerPiece: 0 }).issues.map((i) => i.code)).not.toContain("hashtags_unused");
   });
-  it("caps a piece at double its usual length under on brand", () => {
+  it("fails a piece at double its usual length", () => {
     const index = { ...EMPTY_INDEX, lengthByFormat: { linkedin: [32, 57] as [number, number] } };
     const long = Array.from({ length: 107 }, (_, i) => (i % 9 === 8 ? "word." : "word")).join(" ");
     const r = checkDraft(long, index, { channel: "linkedin" });
     const hit = r.issues.find((i) => i.code === "too_long")!;
     expect(hit.message).toBe("107 words. Yours usually run 32–57.");
     expect(hit.mustFix).toBe(true);
-    expect(r.band).not.toBe("on_brand");
+    expect(r.gate).toBe("fail");
   });
   it("counts a never-word each time it appears", () => {
     const r = checkDraft("We leverage this. Then we leverage that.", { ...EMPTY_INDEX, neverWords: ["leverage"] });
@@ -204,14 +203,24 @@ describe("the band follows the findings (B1, B4)", () => {
     expect(findPhrase("Short line with delve in it.", "delve")).toBe("Short line with delve in it.");
     expect(findPhrase("A revolutionary idea", "revolution")).toBe("A revolutionary idea");
   });
-  it("a line read as off brand caps the score under on brand", () => {
+  it("never folds what was read into what was measured", () => {
+    // His judgement-is-not-measurement: a read check returns no number that
+    // looks measured. Lines read as off brand are counted and reported; they
+    // do not move the gate, which is only ever the counted findings.
     const clean = checkDraft("Send the numbers on Friday.", EMPTY_INDEX);
-    expect(clean.band).toBe("on_brand");
-    const withOff = withLineFindings(clean, [{ verdict: "off" }]);
-    expect(withOff.score).toBeLessThanOrEqual(MUST_FIX_CAP);
-    expect(withOff.band).toBe("drifting");
-    expect(withLineFindings(clean, [{ verdict: "drift" }]).band).toBe(bandFor(clean.score - 3));
-    expect(withLineFindings(clean, [])).toBe(clean);
+    expect(clean.gate).toBe("pass");
+    expect(readCount([{ verdict: "off" }, { verdict: "drift" }, { verdict: "drift" }])).toEqual({ off: 1, drift: 2 });
+    expect(readCount([])).toEqual({ off: 0, drift: 0 });
+    expect(readCount(null)).toEqual({ off: 0, drift: 0 });
+  });
+  it("gives no score, and nothing that can be read as one", () => {
+    const r = checkDraft("This is HUGE! Wow!", { ...EMPTY_INDEX, punctuation: { exclamation: { allowed: false } } } as typeof EMPTY_INDEX);
+    expect(r).not.toHaveProperty("score");
+    expect(r).not.toHaveProperty("band");
+    expect(Object.keys(r).sort()).toEqual(["gate", "issues"]);
+    // Every finding that fails the gate says what was counted, so the person
+    // reads which thing is wrong rather than a number standing for all of them.
+    for (const i of r.issues.filter(failsGate)) expect(i.message.length).toBeGreaterThan(0);
   });
 });
 
@@ -437,7 +446,7 @@ describe("history says who wrote what (C3)", () => {
 });
 
 describe("a placeholder is marked on the piece (A2)", () => {
-  it("lists the placeholders in a saved piece and scores it below on brand", async () => {
+  it("lists the placeholders in a saved piece and fails the gate", async () => {
     if (!db) return;
     const id = await generateContent(A, { format: "linkedin_post", topic: "Placeholder marking" });
     await patchContent(A, id, { body: "We saved [placeholder] hours and $[placeholder] a month." });

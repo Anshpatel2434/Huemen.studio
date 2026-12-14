@@ -6,7 +6,7 @@ import { LogoMark } from "@/components/ui";
 import { btnClass } from "@/components/btn";
 import { StageChips } from "@/components/stage-chips";
 import { ThemeToggle } from "@/components/theme";
-import { BrandCoreCard, HueStrip, ScoreMeter } from "@/components/composites";
+import { BrandCoreCard, HueStrip, GateVerdict } from "@/components/composites";
 
 /**
  * The front page (design system §15, §16). Editorial, not a marketing site:
@@ -96,7 +96,7 @@ export default async function Home() {
               <p className="mt-3 text-base leading-relaxed">
                 I have run this twice now and it failed both times for the same boring reason. Here is the reason.
               </p>
-              <div className="mt-5"><ScoreMeter score={91} /></div>
+              <div className="mt-5"><GateVerdict gate="pass" /></div>
             </div>
           </div>
         </div>

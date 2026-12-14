@@ -3,8 +3,8 @@
  * Built from tokens only.
  *
  *  - HueStrip   §15.1  the signature spectrum bar (the "hueman" mark)
- *  - ScoreMeter §15.3  three bands, each with a colour, a word and a position, so
- *                      the verdict survives greyscale and a colour-blind reader
+ *  - GateVerdict §15.3 clear or needs fixing, with the count. No score: see the
+ *                      note on the component (14 December)
  *  - Findings   §15.4  line-level findings: the line, the attribute it's measured
  *                      against with evidence, and the fix in the person's voice
  */
@@ -87,38 +87,46 @@ export function HueStrip({ count = 4, className = "" }: { count?: number; classN
   );
 }
 
+/**
+ * A line-level verdict from the reading half. These are READ, not measured, and
+ * they are never turned into a number — see GateVerdict below.
+ */
 type Band = "on" | "drift" | "off";
-const BAND_TONE: Record<Band, { fill: string; tone: "ok" | "warn" | "danger"; word: string }> = {
-  on: { fill: "var(--ok-line)", tone: "ok", word: "On brand" },
-  drift: { fill: "var(--warn-line)", tone: "warn", word: "Drifting" },
-  off: { fill: "var(--danger-line)", tone: "danger", word: "Off brand" },
+const BAND_TONE: Record<Band, { tone: "ok" | "warn" | "danger"; word: string }> = {
+  on: { tone: "ok", word: "Sounds like you" },
+  drift: { tone: "warn", word: "Drifting" },
+  off: { tone: "danger", word: "Not your voice" },
 };
 
-export function bandFromScore(score: number, thresholds: [number, number] = [85, 60]): Band {
-  if (score >= thresholds[0]) return "on";
-  if (score >= thresholds[1]) return "drift";
-  return "off";
-}
-
-export function ScoreMeter({
-  score, band, scale = ["Off", "Drifting", "On"], word, out = "/100", thresholds,
+/**
+ * The verdict of the check: clear, or needs fixing, with what is wrong counted.
+ *
+ * This replaced ScoreMeter on 14 December. The meter showed a number out of a
+ * hundred and a bar, which the client's own rules forbid — "a read check never
+ * returns a number that looks measured", and under Never, "give a score nobody
+ * measured". The findings were real counts; the number over them was not, and a
+ * bar at 82% told nobody which of the four things to fix.
+ *
+ * So there is no number and no bar. There is the verdict, how many things were
+ * counted, and the findings themselves underneath, where they can be acted on.
+ */
+export function GateVerdict({
+  gate, count, stale = false, note,
 }: {
-  score: number; band?: Band; scale?: [string, string, string]; word?: string; out?: string; thresholds?: [number, number];
+  gate: "pass" | "fail";
+  /** How many findings the gate failed on. Shown because it is a count, not a score. */
+  count?: number;
+  stale?: boolean;
+  note?: ReactNode;
 }) {
-  const b = band ?? bandFromScore(score, thresholds);
-  const t = BAND_TONE[b];
+  const pass = gate === "pass";
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <span className="num text-2xl font-medium leading-none">{score}<span className="text-sm text-ink-faint">{out}</span></span>
-        <Badge tone={t.tone}>{word ?? t.word}</Badge>
+    <div className={stale ? "opacity-60" : ""}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-lg font-medium leading-none">{pass ? "Nothing to fix" : "Needs fixing"}</span>
+        <Badge tone={pass ? "ok" : "warn"}>{pass ? "Clear" : count != null ? `${count} to fix` : "Check it"}</Badge>
       </div>
-      <div className="mt-3 h-2 rounded-full bg-field overflow-hidden">
-        <div className="hu-meter-fill h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(0, Math.min(100, score))}%`, background: t.fill }} />
-      </div>
-      <div className="mt-1.5 flex justify-between label-mono text-ink-faint">
-        {scale.map((s) => <span key={s}>{s}</span>)}
-      </div>
+      {note && <p className="text-xs text-ink-muted mt-2 leading-relaxed">{note}</p>}
     </div>
   );
 }

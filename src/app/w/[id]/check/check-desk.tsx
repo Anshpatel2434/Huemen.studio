@@ -3,10 +3,10 @@
 /**
  * The Check surface, laid out as the composer (design system §15.7): the
  * draft on the left with its one primary action, and beside it the core whose
- * voice it is measured against, the score (§15.3) and the findings (§15.4),
+ * voice it is measured against, the verdict (§15.3) and the findings (§15.4),
  * so the verdict never scrolls away from the words it is about.
  *
- * The band decides what leads, never whether you may publish:
+ * The verdict decides what leads, never whether you may publish:
  *   on brand  → findings collapsed, copy is the obvious next step
  *   drifting  → findings open, each with a fix you can apply in place
  *   off brand → "Rewrite in my voice" becomes the primary action
@@ -17,17 +17,16 @@ import type { ReactNode } from "react";
 import { Check as CheckIcon, Copy, ScanText, Undo2, Wand2 } from "lucide-react";
 import { btnClass } from "@/components/btn";
 import { AgentDots, Alert } from "@/components/ui";
-import { CoreAside, ScoreMeter, Findings, type Finding } from "@/components/composites";
+import { CoreAside, GateVerdict, Findings, type Finding } from "@/components/composites";
 import { PLATFORM_RULES } from "@/lib/voice/platforms";
 import type { CheckOutcome } from "@/lib/data/check";
 import type { LineFinding } from "@/lib/ai/tasks";
-import type { IssueSeverity } from "@/lib/voice/check";
-import { applyFinding, hasLine, withLineFindings } from "@/lib/voice/judge";
+import { failsGate, type IssueSeverity } from "@/lib/voice/check";
+import { applyFinding, hasLine } from "@/lib/voice/judge";
 import { checkAction, judgeAction, rewriteAction } from "./actions";
 import { refusedClaims } from "./refused";
 import { Select } from "@/components/select";
 
-const BAND = { on_brand: "on", drifting: "drift", off_brand: "off" } as const;
 const SEVERITY: Record<IssueSeverity, Finding["verdict"]> = { error: "off", warning: "drift", note: "drift" };
 
 export function CheckDesk({ tenantId, platforms, core, intro }: {
@@ -74,7 +73,7 @@ export function CheckDesk({ tenantId, platforms, core, intro }: {
     startJudge(async () => {
       try {
         const r = await judgeAction(tenantId, draft, platform).catch(() => null);
-        // The score above is computed without the model and is already in. A
+        // The counted checks above need no model and are already in. A
         // reading that didn't come through (right after a rewrite it is often
         // the per-minute limit) is not an error on the draft: the old findings
         // stay hidden and the Check button says when to try again.
@@ -133,10 +132,10 @@ export function CheckDesk({ tenantId, platforms, core, intro }: {
   // Only findings whose line is still in the draft: an applied fix leaves the
   // list, an undone one comes back, the rest stay where they were.
   const lineFindings = (findings ?? []).filter((f) => f.verdict !== "on" && hasLine(text, f.line));
-  // The band follows the findings: a line read as off brand caps the score
+  // The gate and the reading are reported side by side and never combined into
+  // a number: the gate is measured, the lines are read (14 December).
   // under "On brand" (lib/voice/judge), so the two never disagree.
-  const verdict = result ? withLineFindings(result, lineFindings) : null;
-  const band = verdict ? BAND[verdict.band] : null;
+  const failing = result ? result.issues.filter(failsGate).length : 0;
   const stale = result && checkedText !== text;
   const rule = PLATFORM_RULES[platform];
   const codeFindings: Finding[] = (result?.issues ?? []).map((i) => ({
@@ -205,23 +204,23 @@ export function CheckDesk({ tenantId, platforms, core, intro }: {
                 {rule?.maxChars && <span>· limit {rule.maxChars.toLocaleString()}</span>}
                 {rule?.visibleChars && <span>· {rule.visibleChars} show before “see more”</span>}
               </p>
-              {/* §15.3: the band picks the one primary action. On brand: take it and
+              {/* §15.3: the verdict picks the one primary action. Clear: take it and
                   go (copy). Off brand: the rewrite. Drifting: fix, then check again. */}
               <div className="flex flex-wrap gap-2">
-                {band === "on" && !stale && (
+                {result?.gate === "pass" && !stale && (
                   <button type="button" onClick={copy} className={btnClass("primary")}>
                     {copied ? <CheckIcon size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />} {copied ? "Copied" : "Copy it"}
                   </button>
                 )}
-                <button type="button" disabled={!text.trim() || checking} onClick={() => { setRefused([]); run(text); }} className={btnClass(band === "off" || (band === "on" && !stale) ? "secondary" : "primary")}>
+                <button type="button" disabled={!text.trim() || checking} onClick={() => { setRefused([]); run(text); }} className={btnClass(result ? "secondary" : "primary")}>
                   {checking ? <AgentDots /> : null} {result ? "Check again" : "Check it"}
                 </button>
-                {band === "off" && (
+                {result?.gate === "fail" && (
                   <button type="button" disabled={rewriting} onClick={rewrite} className={btnClass("primary")}>
                     {rewriting ? <AgentDots /> : <Wand2 size={15} aria-hidden="true" />} Rewrite in my voice
                   </button>
                 )}
-                {result && !(band === "on" && !stale) && (
+                {result && !(result.gate === "pass" && !stale) && (
                   <button type="button" onClick={copy} className={btnClass("ghost")}>
                     {copied ? <CheckIcon size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />} {copied ? "Copied" : "Copy"}
                   </button>
@@ -235,7 +234,7 @@ export function CheckDesk({ tenantId, platforms, core, intro }: {
             </div>
           </div>
           {later && !judging && (
-            <p role="status" className="text-sm text-ink-muted max-w-[960px]">The score is in. The line-by-line reading is busy: check again in a minute.</p>
+            <p role="status" className="text-sm text-ink-muted max-w-[960px]">The counted checks are in. The line-by-line reading is busy: check again in a minute.</p>
           )}
           {error && <Alert tone="danger">{error}</Alert>}
           {refused.length > 0 && (
@@ -266,15 +265,15 @@ export function CheckDesk({ tenantId, platforms, core, intro }: {
 
           <section aria-live="polite" className="flex flex-col gap-4 border-t border-hairline pt-6">
             <p className="label-mono text-ink-faint">Verdict</p>
-            {result && verdict && band ? (
+            {result ? (
               <div className="flex flex-col gap-4">
-                {/* The score dims once the draft has moved on; the findings stay readable so the rest can still be applied. */}
-                <div className={stale ? "opacity-60" : ""}><ScoreMeter score={verdict.score} band={band} /></div>
+                {/* The verdict dims once the draft has moved on; the findings stay readable so the rest can still be applied. */}
+                <GateVerdict gate={result.gate} count={failing} stale={!!stale} />
                 <p className="text-sm text-ink-muted">
                   Measured against {result.corpusPieces} {result.corpusPieces === 1 ? "piece" : "pieces"} of your writing{rule ? `, for ${rule.label}` : ""}.
-                  {stale && " You've edited since. Check again for a fresh score."}
+                  {stale && " You've edited since. Check it again."}
                 </p>
-                {band === "on" ? (
+                {result.gate === "pass" ? (
                   <details>
                     <summary className="cursor-pointer min-h-11 flex items-center text-sm text-ink-muted">Details</summary>
                     {findingList}
@@ -286,7 +285,7 @@ export function CheckDesk({ tenantId, platforms, core, intro }: {
             ) : (
               <div className="flex flex-col items-start gap-3 text-sm text-ink-muted">
                 <span className="w-11 h-11 rounded-md bg-accent-soft text-accent-ink flex items-center justify-center" aria-hidden="true"><ScanText size={18} /></span>
-                <p>{checking ? "Scoring it against your voice…" : "Paste a draft and check it. The score, and every line worth changing with a fix in your voice, land here."}</p>
+                <p>{checking ? "Checking it against your voice…" : "Paste a draft and check it. What needs fixing, and every line worth changing with a fix in your voice, land here."}</p>
                 <p className="text-xs text-ink-faint">It never stops you publishing: it&apos;s your brand.</p>
               </div>
             )}

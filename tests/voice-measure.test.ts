@@ -9,7 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { measureCorpus, measurePiece, splitSentences, words } from "@/lib/voice/measure";
-import { bandFor, checkDraft } from "@/lib/voice/check";
+import { checkDraft, failsGate } from "@/lib/voice/check";
 import { EMPTY_INDEX } from "@/lib/voice/types";
 
 /** Ellipses everywhere, fragments, ends on a question. */
@@ -155,7 +155,8 @@ describe("checkDraft", () => {
     const onceIndex = { ...EMPTY_INDEX, punctuation: { exclamation: { allowed: false } } } as typeof EMPTY_INDEX;
     const once = checkDraft("A clean line. One slip here!", onceIndex);
     const thrice = checkDraft("Wow! Really! Yes!", onceIndex);
-    expect(thrice.score).toBeLessThan(once.score);
+    // Reported as a count now, not weighted into a number: three is three.
+    expect(thrice.issues.find((i) => i.code === once.issues[0]?.code)?.weight ?? 1).toBeGreaterThan(1);
     const hit = thrice.issues.find((i) => i.code === "punctuation_unused")!;
     expect(hit.weight).toBe(3);
     // Plural reads properly, and the mark has a name rather than its key.
@@ -198,11 +199,8 @@ describe("checkDraft", () => {
     expect(r.issues.map((i) => i.code)).not.toContain("watch_phrase");
   });
 
-  it("puts a score in the right band, and never blocks publishing", () => {
-    expect(checkDraft("Send the numbers on Friday.", EMPTY_INDEX).band).toBe("on_brand");
-    expect(bandFor(90)).toBe("on_brand");
-    expect(bandFor(74)).toBe("drifting");
-    expect(bandFor(38)).toBe("off_brand");
+  it("passes a clean draft and never blocks publishing", () => {
+    expect(checkDraft("Send the numbers on Friday.", EMPTY_INDEX).gate).toBe("pass");
   });
 
   it("enforces the platform's hard limit", () => {
@@ -227,14 +225,15 @@ describe("checkDraft", () => {
     expect(r.issues.map((i) => i.code)).toContain("repeat_opener");
   });
 
-  it("scores a clean draft high and a bad one low, and never blocks", () => {
+  it("passes a clean draft and fails a bad one, and never blocks", () => {
     const clean = checkDraft("Send the numbers on Friday.", rohanIndex);
     const bad = checkDraft(
       "Let's dive in — we must leverage synergy — in today's fast-paced world!!!",
       { ...rohanIndex, neverWords: ["leverage", "synergy"] },
     );
-    expect(clean.score).toBeGreaterThan(bad.score);
-    expect(bad.score).toBeGreaterThanOrEqual(0);
+    expect(clean.gate).toBe("pass");
+    expect(bad.gate).toBe("fail");
+    expect(bad.issues.some(failsGate)).toBe(true);
     expect(bad.issues.length).toBeGreaterThan(3);
   });
 });

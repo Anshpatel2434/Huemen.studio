@@ -13,7 +13,7 @@ import "server-only";
 import { listPillars, generateCalendar } from "@/lib/data/planning";
 import { startPiece } from "@/lib/data/create";
 import { generateContent } from "@/lib/data/content";
-import { scoreProject } from "@/lib/data/check";
+import { checkProject } from "@/lib/data/check";
 import { unlockStage } from "@/lib/data/projects";
 import { getProject, type ProjectScope } from "@/lib/data/projects";
 import { currentPictureId, cutOutPicture, drawPicture, madeSince, PictureError, resizePicture, type PictureRun } from "@/lib/data/pictures";
@@ -76,7 +76,7 @@ const pillarDrafts: JobHandler = async ({ scope, payload, progress, save, deadli
     }
     const ps = { ...scope, projectId: item.projectId };
     await generateContent(ps, { format, topic: pillar.name, pillarId: pillar.id });
-    await scoreProject(ps).catch(() => undefined);
+    await checkProject(ps).catch(() => undefined);
     await unlockStage(ps, "content");
     item.drafted = true;
     didOne = true;

@@ -90,10 +90,10 @@ export async function checkText(
 }
 
 /**
- * Check one piece and remember the result on it (migration 0012), so the
- * Library can filter by band without re-reading the corpus per card.
+ * Check one piece and remember the verdict on it (migration 0029), so the
+ * Library can filter by it without re-reading the corpus per card.
  */
-export async function scoreContentItem(scope: ProjectScope, itemId: string): Promise<CheckOutcome | null> {
+export async function checkContentItem(scope: ProjectScope, itemId: string): Promise<CheckOutcome | null> {
   if (!isUuid(itemId)) return null;
   const row = (
     await withTenantSession(scope, (c) =>
@@ -108,21 +108,21 @@ export async function scoreContentItem(scope: ProjectScope, itemId: string): Pro
   const result = await checkText(scope, text, formatByKey(row.format).platform, { copyCheck: true, topic: row.topic });
   await withTenantSession(scope, (c) =>
     c.query(
-      `UPDATE content_items SET voice_score = $1, voice_band = $2, voice_checked_at = now() WHERE id = $3`,
-      [result.score, result.band, itemId],
+      `UPDATE content_items SET voice_gate = $1, voice_checked_at = now() WHERE id = $2`,
+      [result.gate, itemId],
     ),
   );
   return result;
 }
 
-/** Re-score every piece in a project after something in it changed. */
-export async function scoreProject(scope: ProjectScope): Promise<void> {
+/** Re-check every piece in a project after something in it changed. */
+export async function checkProject(scope: ProjectScope): Promise<void> {
   const ids = (
     await withTenantSession(scope, (c) =>
       c.query<{ id: string }>(`SELECT id FROM content_items WHERE project_id = $1`, [scope.projectId]),
     )
   ).rows.map((r) => r.id);
-  for (const id of ids) await scoreContentItem(scope, id);
+  for (const id of ids) await checkContentItem(scope, id);
 }
 
 // ---- the judgement half (a model call) ---------------------------------------

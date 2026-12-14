@@ -9,7 +9,7 @@ import {
   deleteContent, generateContent, regenerateWithSteer, updateContent, ContentConflictError, ContentNotFoundError, applyVariant, patchContent,
   listContent, rewritePartOf, stampContentItem, keepCurrentVersion, recordRewrite,
 } from "@/lib/data/content";
-import { judgeText, rewriteTextStamped, scoreContentItem, scoreProject } from "@/lib/data/check";
+import { judgeText, rewriteTextStamped, checkContentItem, checkProject } from "@/lib/data/check";
 import type { LineFinding } from "@/lib/ai/tasks";
 import { applyFinding, blockedRewriteMessage, UnsupportedRewriteError } from "@/lib/voice/judge";
 import { loadPackForWorkspace } from "@/lib/data/voice-pack";
@@ -18,9 +18,9 @@ import { coWrite, ownDraft } from "@/lib/data/create";
 import { userMessage } from "@/lib/ai/errors";
 import type { ProjectScope } from "@/lib/data/projects";
 import { formatByKey } from "@/lib/content/formats";
-import type { VoiceIssue, ScoreBand } from "@/lib/voice/check";
+import type { VoiceIssue, GateResult } from "@/lib/voice/check";
 
-export interface BrandCheckResult { score: number; band: ScoreBand; issues: VoiceIssue[] }
+export interface BrandCheckResult { gate: GateResult; issues: VoiceIssue[] }
 
 /**
  * On-brand check for a content item (design system §15.3/§15.4). Runs the draft
@@ -31,9 +31,9 @@ export interface BrandCheckResult { score: number; band: ScoreBand; issues: Voic
 export async function checkContentItemAction(tenantId: string, projectId: string, itemId: string): Promise<BrandCheckResult> {
   const scope = await actionProjectScope(tenantId, projectId);
   // Checked against the format's platform, and remembered on the piece (0012).
-  const r = await scoreContentItem(scope, itemId);
+  const r = await checkContentItem(scope, itemId);
   if (!r) throw new Error("Content item not found");
-  return { score: r.score, band: r.band, issues: r.issues };
+  return { gate: r.gate, issues: r.issues };
 }
 
 const refresh = (tenantId: string, projectId: string) => revalidatePath(`/w/${tenantId}/p/${projectId}`, "layout");
@@ -43,7 +43,7 @@ const refresh = (tenantId: string, projectId: string) => revalidatePath(`/w/${te
  * true, then refresh. Best effort: a failed score never loses the change.
  */
 async function settle(scope: ProjectScope, tenantId: string, projectId: string) {
-  await scoreProject(scope).catch(() => undefined);
+  await checkProject(scope).catch(() => undefined);
   refresh(tenantId, projectId);
 }
 

@@ -334,7 +334,7 @@ const P = (t: Target, rest = "") => `/w/${t.tenantId}/p/${t.projectId}${rest}`;
 // -- project: content, agent, ideate, visuals ---------------------------------------------------------
 {
   const f = "src/app/w/[id]/p/[pid]/content/actions.ts";
-  on(f, content, "checkContentItemAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId), { ok: returns((v) => typeof (v as { score?: unknown }).score === "number") });
+  on(f, content, "checkContentItemAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId), { ok: returns((v) => ["pass", "fail"].includes((v as { gate?: string }).gate ?? "")) });
   on(f, content, "draftAction", (fn, t) => fn(t.tenantId, t.projectId, { format: "linkedin_post", topic: "Quotes", pillarId: t.pillarId }));
   on(f, content, "steerAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId, "shorter"));
   on(f, content, "applyVariantAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId, t.generationId));

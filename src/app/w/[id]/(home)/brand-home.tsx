@@ -19,7 +19,7 @@ import type { CoreCardFacts } from "@/lib/voice/core-card";
 import { Proposals, ProposalsLoading, Start } from "../create/proposals";
 import { SuggestOthers } from "../create/suggest-others";
 import { HomeActions, NewProjectButton } from "./home-actions";
-import { BandPill, ago, type Project } from "./project-bits";
+import { GatePill, ago, type Project } from "./project-bits";
 import { GettingStarted } from "./getting-started";
 import type { GuideSection } from "@/lib/data/getting-started";
 import { startFromSlotAction } from "../plan/actions";
@@ -154,7 +154,7 @@ export function BrandHome(props: BrandHomeProps) {
                         <span className="flex-1 flex flex-col gap-3 p-5">
                           <span className="flex items-center gap-2">
                             <span className="label-mono text-ink-faint flex-1 truncate">{stageIndex(p.stage) + 1} · {STAGE_LABEL[p.stage]}</span>
-                            <BandPill p={p} />
+                            <GatePill p={p} />
                           </span>
                           <span className={`text-base leading-snug line-clamp-3 ${p.firstHook ? "font-medium" : "text-ink-muted"}`}>
                             {p.firstHook ?? (p.niche ? `For ${p.niche}` : "No copy yet. Open it to write the first draft.")}

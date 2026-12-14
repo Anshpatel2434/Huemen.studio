@@ -8,24 +8,28 @@ export type Project = {
   id: string; name: string; stage: Stage; updatedAt: string; createdAt: string; completeness: number; niche: string | null;
   palette: string[]; pillarCount: number; contentCount: number; firstHook: string | null; starred: boolean;
   format: string | null; contentStatus: string | null;
-  voiceBand: "on_brand" | "drifting" | "off_brand" | null; voiceScore: number | null;
+  voiceGate: "pass" | "fail" | null;
 };
 
 export const STATUS_LABEL: Record<string, string> = { none: "No copy yet", draft: "Draft", edited: "Edited", approved: "Approved" };
-export const BAND_LABEL: Record<string, string> = { on_brand: "On brand", drifting: "Drifting", off_brand: "Off brand", unchecked: "Not checked" };
-const BAND_TONE: Record<string, string> = {
-  on_brand: "bg-ok-soft text-ok", drifting: "bg-warn-soft text-warn", off_brand: "bg-danger-soft text-danger", unchecked: "bg-ground text-ink-faint",
+export const GATE_LABEL: Record<string, string> = { pass: "Clear", fail: "Needs fixing", unchecked: "Not checked" };
+const GATE_TONE: Record<string, string> = {
+  pass: "bg-ok-soft text-ok", fail: "bg-warn-soft text-warn", unchecked: "bg-ground text-ink-faint",
 };
 
-export function BandPill({ p }: { p: Project }) {
+/**
+ * The card says whether the piece is clear or needs fixing. It used to say a
+ * number out of a hundred, which the client's own rules forbid: a score hides
+ * which thing is wrong. What is wrong is on the piece, named, where it can be
+ * fixed. (14 December.)
+ */
+export function GatePill({ p }: { p: Project }) {
   if (!p.contentStatus) return null;
-  const b = p.voiceBand ?? "unchecked";
+  const g = p.voiceGate ?? "unchecked";
   return (
-    // What the number means is read out with it, not left to a hover tooltip.
-    <span className={`label-mono inline-flex items-center gap-1.5 h-5 px-2 rounded-full shrink-0 ${BAND_TONE[b]}`}>
+    <span className={`label-mono inline-flex items-center gap-1.5 h-5 px-2 rounded-full shrink-0 ${GATE_TONE[g]}`}>
       <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
-      {p.voiceScore != null ? p.voiceScore : <span aria-hidden="true">–</span>}
-      <span className="sr-only">{p.voiceScore != null ? ` out of 100 against your voice: ${BAND_LABEL[b]}` : "Voice not checked yet"}</span>
+      {GATE_LABEL[g]}
     </span>
   );
 }

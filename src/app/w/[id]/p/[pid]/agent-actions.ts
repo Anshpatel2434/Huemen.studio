@@ -21,7 +21,7 @@ import { getProject, unlockStage, type ProjectScope } from "@/lib/data/projects"
 import { stageIndex } from "@/lib/projects/stages";
 import { FORMATS } from "@/lib/content/formats";
 import { isUuid } from "@/lib/content/ids";
-import { scoreContentItem, scoreProject } from "@/lib/data/check";
+import { checkContentItem, checkProject } from "@/lib/data/check";
 import { userMessage } from "@/lib/ai/errors";
 import { UnsupportedRewriteError } from "@/lib/voice/judge";
 
@@ -110,7 +110,7 @@ async function editOpenPiece(
       if (e instanceof UnsupportedRewriteError) return { text: e.message, tasks: [] };
       return { text: e instanceof ContentNotFoundError ? e.message : userMessage(e), tasks: [] };
     }
-    await scoreContentItem(scope, item.id).catch(() => undefined);
+    await checkContentItem(scope, item.id).catch(() => undefined);
     revalidatePath(base, "layout");
     const after = (await listContent(scope)).find((i) => i.id === item.id);
     return {
@@ -151,7 +151,7 @@ async function editOpenPiece(
     throw e;
   }
   await recordRewrite(scope, item.id, msg, null);
-  await scoreContentItem(scope, item.id).catch(() => undefined);
+  await checkContentItem(scope, item.id).catch(() => undefined);
   revalidatePath(base, "layout");
   const which = `${FORMATS.find((f) => f.key === item.format)?.label ?? "Piece"}${item.topic ? ` on “${clip(item.topic)}”` : ""}`;
   return {
@@ -213,7 +213,7 @@ async function runCommand(scope: ProjectScope, tenantId: string, projectId: stri
     const topic = topicOf(msg);
     const pillar = pillars.find((p) => msg.toLowerCase().includes(p.name.toLowerCase()));
     const id = await generateContent(scope, { format, topic, pillarId: pillar?.id ?? null });
-    await scoreProject(scope).catch(() => undefined);
+    await checkProject(scope).catch(() => undefined);
     await unlockStage(scope, "content");
     refresh();
     return {
