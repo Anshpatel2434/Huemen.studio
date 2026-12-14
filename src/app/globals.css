@@ -384,6 +384,28 @@ body {
 :is(h1, h2, h3, h4).text-xl { font-weight: 500; }
 :is(h1, h2, h3, h4):is(.text-2xl, .text-3xl, .text-display) { font-weight: 400; }
 
+/*
+ * The one accent. The blue carries state — what is live, selected, wrong. This
+ * carries voice, and it has exactly one job: THE TAIL OF A HEADLINE, the words
+ * that say what is different. "Write the next one." "Access paused." "Is this
+ * you?" Never a whole headline, never body text, never a label, never a button.
+ *
+ * One per view. If a screen wants two, the second is not a headline and should
+ * not have it.
+ *
+ * It was reviewed on 7 December as reading like a stray rather than a system,
+ * because a reader meets it once a screen and nothing says why. The answer is
+ * this rule, not more of it: used for one job everywhere, once a screen is how
+ * it is meant to feel. Taking it out instead is one line — delete the class and
+ * the twenty-odd spans — if that is ever the call.
+ *
+ * Three miniature artboard previews also use it (auth-shell, projects-home,
+ * whats-new). Those are pictures of generated output, not chrome: each is
+ * showing a quote card the product would make. They do not count against
+ * one-per-view, and the wordmark does not either. A sign-in page therefore
+ * shows three — the wordmark, "studio" closing the headline, and a quote on a
+ * mock card — and that is correct.
+ */
 .serif-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
 
 /* Numbers are mono and tabular (§15: scores, counts, confidence). */

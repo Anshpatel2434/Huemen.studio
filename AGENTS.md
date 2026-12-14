@@ -125,9 +125,13 @@ punctuation accent, not a paint bucket. Ensure WCAG AA contrast on every text to
   licensed for app/web embedding — otherwise a close free substitute like Inter,
   Söhne-alike, or Neue Haas Grotesk-alike). Weights 400–500; tight leading;
   **generous size contrast** — headlines large and calm, body quiet.
-- **Serif-italic accent:** a serif used *italic, sparingly* for personality —
-  page/section titles, the wordmark, an emphasised phrase. One accent per view,
-  not everywhere. Confirm licensing before server-side use.
+- **Serif-italic accent:** one job, and only this one — **the tail of a
+  headline**, the words that say what is different. "Write the *next one.*",
+  "Access *paused*", "Is this *you?*". Never a whole headline, never body, never
+  a label or a button. One per view. The wordmark is separate, and the
+  miniature artboard previews are pictures of output rather than chrome.
+  Settled 14 December after the 7 December review found it read as a stray;
+  the rule is the fix, not more of it. Confirm licensing before server-side use.
 - **Micro-labels:** small, **UPPERCASE, letter-spaced**, often with an `↗` /
   arrow glyph for links and section eyebrows. This is a signature move — use it
   for nav items, tab labels, and metadata rows.
