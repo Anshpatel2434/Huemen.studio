@@ -64,3 +64,6 @@ deploy/Huemen-access.pdf
 # Client-supplied reference material (brains, brand files). Not ours to publish.
 sahil_gandhi_files/
 *_files/
+
+# Generated from the markdown beside it. Regenerate, do not edit or commit.
+docs/*.docx
