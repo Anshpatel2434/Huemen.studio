@@ -1,0 +1,134 @@
+# For Sahil — what needs saying
+
+One place for everything that came out of reading his brain files and doing this
+work: the questions only he can answer, the places where his architecture and
+ours disagree, and the things he should simply know.
+
+Kept current as work proceeds. Dated so he can see what is new.
+
+**How to read the flags:** **ASK** needs an answer before we can build.
+**TELL** needs no answer, he should just know. **OURS** is work he is waiting
+on from us.
+
+---
+
+## Needs an answer before we build
+
+### 1. ASK · Does the lean load replace our single context block?
+*Raised 14 December. Blocks T8 and T10.*
+
+`01-operating-rules/load-order.md` says **"Read only what the job needs. A lean
+load writes better than a full one."** A short reply loads `CORE.md`, the
+channel's context block and `voice/red-pen`, and nothing else.
+
+Our build has one rule it is constructed around: one function assembles the
+brand context, every model call gets all of it, and no module may assemble its
+own. It exists to stop two features describing the same brand two different
+ways, which is how voice drifts.
+
+**What we propose:** keep the single door, give it his load list. One loader,
+still the only thing allowed to assemble context, but taking a named list per
+job instead of returning everything. `CORE.md` and `no-fabrication` always.
+
+**What we need:** confirmation that this is what he meant, and whether the load
+lists are final enough to code against.
+
+### 2. ASK · Does the brain stay as files, or move into the database?
+*Raised 14 December.*
+
+We can read the folders as they are. The label block on each file is already a
+schema, and `Status: draft | tested | live | retired` could control what the
+product is allowed to load. We would rather parse the files and leave them as
+the source of truth so he keeps editing in a folder.
+
+The alternative is importing them into Postgres, which makes them queryable and
+per-tenant but takes them out of his hands.
+
+### 3. ASK · Who writes?
+*Raised 14 December.*
+
+Groq is free and adequate. Claude is a one-line config change and costs money.
+Nothing else in the product changes either way. His call.
+
+Worth knowing: Groq's free tier is about 8,000 tokens a minute across the whole
+deploy. Fine for him and a first client, not fine for a cohort.
+
+### 4. ASK · Three format scope mismatches
+*Raised 14 December. From `docs/format-map.md`.*
+
+Not naming differences. Each changes what we build.
+
+| | His card | Ours |
+|---|---|---|
+| Newsletter | a whole **issue** | one **section** of one |
+| Talk | the whole talk, deck, spoken pitch, piece to camera | the **abstract** only |
+| LinkedIn | the whole **profile**: photo, banner, headline, About | the **bio** text |
+
+### 5. ASK · The serif, and whether it stays
+*Raised 14 December. T2.*
+
+He said the second font reads as a stray. Reading all twenty-four uses, a rule
+was already being followed and had never been written down: **the serif closes a
+headline** — the words that say what is different. Every use fits it, so nothing
+needed changing; the rule is now written into the code instead.
+
+His own words were that he is okay with us playing with one foot and that the
+font is the foot we chose, so we committed to it rather than dropping it.
+Removing it instead is one line. His call, and no hard feelings either way.
+
+---
+
+## Things he should know
+
+### 6. TELL · His own LinkedIn finding is confirmed
+*14 December.*
+
+His build log entry 11 says LinkedIn posting cannot run unattended and LinkedIn
+cannot be read through its connection. We found the same independently. Our
+LinkedIn posts capability is behind a flag that is off by default for that
+reason. Treat LinkedIn automation as needing a partnership, not a sprint.
+
+### 7. TELL · The brand is spelled Hueman
+*14 December. T1, done.*
+
+Renamed throughout. The database, its volume and the storage bucket keep the old
+spelling deliberately, because renaming those orphans the local database and the
+stored files. Nothing a client sees says Huemen.
+
+### 8. TELL · We render in the browser, not on a server
+*14 December. In `docs/for-sahil-how-the-product-works.md`.*
+
+Visuals are HTML and CSS from his palette and type, with real text, which is
+what `how-visuals-are-made.md` specifies. But the renderer is the person's own
+browser, from what is on screen. Consequences: ten slides are consistent only
+because one template made them, nothing can be rendered without someone having
+the page open, and the legibility floor can be checked in the page but not on
+the final file.
+
+### 9. TELL · Seven of our formats are not in his library
+*14 December.*
+
+`hook_set`, `ig_caption`, `x_post`, `threads_post`, and three reply formats
+(LinkedIn comment, WhatsApp, Slack). We will write them as cards in his format
+and hand them over, so his library covers short form and replies rather than us
+keeping a private second library.
+
+---
+
+## What he is waiting on from us
+
+### 10. OURS · The renderer
+His `how-visuals-are-made.md` says *"the team builds this once."* It is the
+single highest-value thing on our side: the infographic work and anything
+batched or scheduled both depend on it.
+
+### 11. OURS · The scheduler
+Build log entry 9: fourteen automations, *"the team builds the scheduler."*
+Not started.
+
+### 12. OURS · The other ten connections
+Build log entry 6: sixteen mapped, forty-three scenarios, *"nothing is wired
+up."* Six exist, all read-only.
+
+### 13. OURS · The four answers
+Done, 14 December — `docs/for-sahil-how-the-product-works.md`.
