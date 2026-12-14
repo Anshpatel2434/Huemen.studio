@@ -76,11 +76,37 @@ His own words were that he is okay with us playing with one foot and that the
 font is the foot we chose, so we committed to it rather than dropping it.
 Removing it instead is one line. His call, and no hard feelings either way.
 
+### 6. ASK · Does "cannot judge" block a piece, or just get reported?
+*Raised 14 December. T4.*
+
+The Judge may answer "cannot judge" — no samples for the platform, no facts on
+file. His file says it is a valid answer and should be said rather than guessed
+at, but not what the product then does with it.
+
+We built it as **not a fail**: the piece is not blocked, and the person is told
+in the hand-over's third line what could not be judged and why. The alternative
+is treating it as a hold.
+
+Our reasoning: a new client has no samples, so on day one "theirs" is always
+"cannot judge", and blocking on it would mean nobody can publish until they have
+uploaded five pieces. Easy to change if he disagrees.
+
+### 7. ASK · Where do returns get counted?
+*Raised 14 December. T4.*
+
+"Twice, then the person" needs somewhere to count returns for a piece. It is
+written and tested; it is wired to nothing, because the count has to live
+somewhere and that is a schema decision tangled with `history/`, which we also
+do not keep yet.
+
+Does a return count reset when the person edits the piece themselves? We think
+yes — their edit is not one of the Judge's two tries — but that is his call.
+
 ---
 
 ## Things he should know
 
-### 6. TELL · His own LinkedIn finding is confirmed
+### 8. TELL · His own LinkedIn finding is confirmed
 *14 December.*
 
 His build log entry 11 says LinkedIn posting cannot run unattended and LinkedIn
@@ -88,14 +114,14 @@ cannot be read through its connection. We found the same independently. Our
 LinkedIn posts capability is behind a flag that is off by default for that
 reason. Treat LinkedIn automation as needing a partnership, not a sprint.
 
-### 7. TELL · The brand is spelled Hueman
+### 9. TELL · The brand is spelled Hueman
 *14 December. T1, done.*
 
 Renamed throughout. The database, its volume and the storage bucket keep the old
 spelling deliberately, because renaming those orphans the local database and the
 stored files. Nothing a client sees says Huemen.
 
-### 8. TELL · We render in the browser, not on a server
+### 10. TELL · We render in the browser, not on a server
 *14 December. In `docs/for-sahil-how-the-product-works.md`.*
 
 Visuals are HTML and CSS from his palette and type, with real text, which is
@@ -105,7 +131,7 @@ because one template made them, nothing can be rendered without someone having
 the page open, and the legibility floor can be checked in the page but not on
 the final file.
 
-### 9. TELL · Seven of our formats are not in his library
+### 11. TELL · Seven of our formats are not in his library
 *14 December.*
 
 `hook_set`, `ig_caption`, `x_post`, `threads_post`, and three reply formats
@@ -115,20 +141,42 @@ keeping a private second library.
 
 ---
 
+### 12. TELL · The check no longer gives a score
+*14 December. T4.*
+
+He was right on the call, and his own `judgement-is-not-measurement.md` says why:
+"a read check never returns a number that looks measured", and under Never,
+"give a score nobody measured".
+
+Ours gave `100/100 · On brand`. The findings under it were real counts — three
+exclamation marks in a voice that uses none, 47 words a sentence against a range
+of 12 to 22 — but the number over them was arithmetic, and the three bands were
+that number with three values.
+
+It is now pass or fail with the counted findings behind it, and no middle band,
+because a middle band is a score again. The five questions are built underneath,
+each needing a quote from the piece and a line from the brain, and code throws
+out any answer whose quote is not really in the piece.
+
+One thing he may want to know we kept: the check still **never blocks
+publishing**. It decides what the screen leads with. It is their brand.
+
+---
+
 ## What he is waiting on from us
 
-### 10. OURS · The renderer
+### 13. OURS · The renderer
 His `how-visuals-are-made.md` says *"the team builds this once."* It is the
 single highest-value thing on our side: the infographic work and anything
 batched or scheduled both depend on it.
 
-### 11. OURS · The scheduler
+### 14. OURS · The scheduler
 Build log entry 9: fourteen automations, *"the team builds the scheduler."*
 Not started.
 
-### 12. OURS · The other ten connections
+### 15. OURS · The other ten connections
 Build log entry 6: sixteen mapped, forty-three scenarios, *"nothing is wired
 up."* Six exist, all read-only.
 
-### 13. OURS · The four answers
+### 16. OURS · The four answers
 Done, 14 December — `docs/for-sahil-how-the-product-works.md`.
