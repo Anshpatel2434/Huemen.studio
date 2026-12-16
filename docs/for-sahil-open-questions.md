@@ -112,6 +112,18 @@ Our reasoning: a new client has no samples, so on day one "theirs" is always
 "cannot judge", and blocking on it would mean nobody can publish until they have
 uploaded five pieces. Easy to change if he disagrees.
 
+**Answered 16 December — confirmed non-blocking, with two additions.** A piece
+is never held on "cannot judge". Instead:
+
+1. **Ask for the past material.** When "theirs" cannot be judged because there
+   are no samples, the product asks them to upload past pieces, and says that is
+   why. This turns a dead verdict into the one action that fixes it.
+2. **Then ask them.** If they have not uploaded anything, they are asked whether
+   they want to post it anyway, and that is their decision to make.
+
+So the verdict never decides; it either asks for what would let it decide, or
+hands the decision to the person. The one thing it must not do is go quiet.
+
 ### 7. ASK · Where do returns get counted?
 *Raised 14 December. T4.*
 
@@ -122,6 +134,11 @@ do not keep yet.
 
 Does a return count reset when the person edits the piece themselves? We think
 yes — their edit is not one of the Judge's two tries — but that is his call.
+
+**Held 16 December.** Deliberately left open. "Twice, then the person" stays
+built, tested and wired to nothing until the count has somewhere to live, which
+is a schema decision that follows the brain moving into Postgres (item 2) rather
+than preceding it. Nothing else waits on this.
 
 ---
 

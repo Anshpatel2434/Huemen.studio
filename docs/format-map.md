@@ -50,10 +50,10 @@ table shrinks to routing.
 |---|---|---|
 | `linkedin-post` | `linkedin_post` | Closest match on either side. Start here |
 | `carousel` | `ig_carousel` | His is one card for LinkedIn documents *and* Instagram; ours is Instagram only, with `carousel: true` also set on `linkedin_post`. His shape is better |
-| `newsletter-issue` | `newsletter_section` | **Not the same scope.** His is a whole issue; ours is one section of one. Decide which we mean |
-| `talk` | `talk_abstract` | Same mismatch. His covers a talk, a deck, a spoken pitch, a piece to camera; ours is only the abstract |
+| `newsletter-issue` | `newsletter_section` | **Settled 16 December: his.** A whole issue. Our row widens to match |
+| `talk` | `talk_abstract` | **Settled 16 December: his.** One button, four artefacts — the talk, the deck, a spoken pitch, a piece to camera |
 | `email-reply` | `pitch_email` | **Different jobs.** His is a reply in a thread, in one of seven moves; ours is an outbound pitch. We need both; neither replaces the other |
-| `linkedin-profile` | `bio` | His covers photo, banner, headline, About and more; ours is the About text alone |
+| `linkedin-profile` | `bio` | **Open 16 December, on feasibility not scope.** Three of the four parts are ours to build; the photo is not. See below |
 | `quote-card` | — | We *have* this, as an artboard, not a format. See below |
 
 **His, that we do not have.** Seven, and several are jobs he named on the call:
@@ -87,10 +87,10 @@ kept privately in our table.
 1. **Do not build any new format until its card exists.** `infographic`,
    `pdf-guide` and `proposal` all have cards already; the first two are T6 and a
    call commitment.
-2. **Settle the three scope mismatches with Sahil** — newsletter (issue or
-   section), talk (whole talk or abstract), profile (whole profile or bio).
-   These are product-scope questions, not naming ones, and each changes what we
-   build.
+2. ~~Settle the three scope mismatches~~ **Settled 16 December.** Newsletter and
+   talk both go to his scope: a whole issue, and one button producing four
+   artefacts. The LinkedIn profile is answered below on what is possible rather
+   than on what we want.
 3. **Pilot the merge on `linkedin_post`.** Make the card the instruction and
    keep the row for routing. One format, end to end, before touching the rest.
 4. **Write our seven as cards** in his label format and hand them over, so his
@@ -142,3 +142,28 @@ then read the opening and ending aloud, *"that is where the marks hide most."*
 Our gate can do 1 to 3 by counting. Layer 4 needs the model. Layer 5 is the
 swap test, which is also question 3 of the Judge ("is it theirs?"), so the two
 should share one implementation.
+
+
+---
+
+## The LinkedIn profile, part by part
+
+*Settled 16 December. The question was whether the whole profile is even
+possible from our side, so it is answered per part rather than yes or no.*
+
+| Part | Can we? | What it needs |
+|---|---|---|
+| **About** | **Already built.** | The `bio` row writes this today |
+| **Headline** | **Yes, small.** | A short format row. One line, 220 characters, same brand context, same check. A day |
+| **Banner** | **Yes, once the renderer exists.** | `VISUAL_TEMPLATES` already carries `banner` at **1584×396**, which is LinkedIn's exact size, and the `bio` row already points at that frame. So the specification is done and the only missing piece is the renderer we owe anyway |
+| **Profile photo** | **No, and deliberately not.** | A profile photo is a photograph of a real person. Generating one would mean fabricating a picture of the client, which is both outside what the brand context can honestly produce and the kind of thing we should not ship. What we *can* do with an uploaded photo: crop it square, strip the background, and check it against the visual identity. What we should also do is give the written guidance his card already contains |
+
+**So: three of four, plus assistance on the fourth.** That is most of his card,
+and the only genuine gap is one we should not close.
+
+**One constraint worth stating plainly, because it applies to the whole profile
+and to every format above it:** v1 does not publish to LinkedIn. Direct
+publishing to the LinkedIn and Instagram APIs is named in the scope boundary as
+out. So whatever the product writes or renders, the person copies or downloads it
+and posts it themselves. That is not a gap in the profile work; it is the shape
+of v1.
