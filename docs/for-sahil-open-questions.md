@@ -33,6 +33,14 @@ job instead of returning everything. `CORE.md` and `no-fabrication` always.
 **What we need:** confirmation that this is what he meant, and whether the load
 lists are final enough to code against.
 
+**Answered 16 December — a hybrid.** The load is mixed: the company/brand
+context plus the job the person is doing. So our single door stays and takes a
+per-job list on top of an always-loaded core, which is what we proposed.
+
+One smaller thing still open, not a blocker: whether the load lists in his files
+are settled enough to code against, or whether we should treat them as a first
+cut and expect them to move.
+
 ### 2. ASK · Does the brain stay as files, or move into the database?
 *Raised 14 December.*
 
@@ -44,11 +52,24 @@ the source of truth so he keeps editing in a folder.
 The alternative is importing them into Postgres, which makes them queryable and
 per-tenant but takes them out of his hands.
 
+**Answered 16 December — the database, always.** The brain is imported into
+Postgres rather than read from the folder.
+
+**Consequence he needs to hear:** this takes the files out of his hands. Editing
+a markdown file in a folder stops being how the brain changes. So the build owes
+him one of: an importer he can re-run when he edits the folder, or an editor in
+the admin UI. Until one exists, only a developer can change the brain. We will
+build the importer, because it keeps his folder as where he writes.
+
 ### 3. ASK · Who writes?
 *Raised 14 December.*
 
 Groq is free and adequate. Claude is a one-line config change and costs money.
 Nothing else in the product changes either way. His call.
+
+**Answered 16 December — Claude, for now.** It is a one-line config change,
+already built and switched off. It costs money per generation, so the free tier
+stops being the ceiling and the bill becomes the ceiling instead.
 
 Worth knowing: Groq's free tier is about 8,000 tokens a minute across the whole
 deploy. Fine for him and a first client, not fine for a cohort.
