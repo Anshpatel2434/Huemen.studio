@@ -200,6 +200,36 @@ flaky. Approving goes through it — the save writes `edited` and the gate grant
 `approved`, so there is no second door — and a held piece keeps its reason on
 the row, because the page revalidates and client state would not survive it.
 
+## The knowledge shelf (T5)
+
+[`lib/data/knowledge`](../src/lib/data/knowledge.ts), `knowledge_items`
+(migration 0034), surfaced at **Brand core › Knowledge**. Per workspace, RLS
+enabled and forced.
+
+It is his folder, not our invention: *"what the person adds by hand... a shelf
+they own"*, and *"facts/ is what is true about them, checked; knowledge/ is
+what they know and want the system to know."* The columns are his card —
+Title, Kind, About, Use it for, May be quoted in public — and the quotable
+default is **ask**, since an item nobody cleared is one a draft must not print.
+
+**The person writes it and the system does not.** His rule 1. There is no
+model call in the data module or its actions, and a test fails the build if
+one appears.
+
+It reaches a draft as `## WHAT THEY KNOW` in the one context block (version
+12), between the method and the voice — material before manner. Three rules
+ride in the block itself: their views are theirs, a fact inside a note is not
+a fact on file, and someone else's work is a source to name rather than text
+to reuse. The last is enforced as well as stated: a `theirs` item's body is
+never put in the prompt, which keeps a stranger's sentences out of a draft
+more reliably than an instruction can.
+
+What `memory/` holds beyond the shelf — the run log, the edits, the three-times
+pattern and the open questions — largely exists already under other names:
+`generation_logs` and `content_items.pipeline` for the log,
+`voice_edit_signals` and `voice_pack_proposals` for the edits and the
+proposals, which already honour "nothing changes the brain by itself".
+
 ## AI layer
 
 [`src/lib/ai`](../src/lib/ai) — one facade for text (`generateText`,

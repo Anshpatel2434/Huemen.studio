@@ -22,6 +22,7 @@ import { getEnv } from "@/lib/env";
 import { storage } from "@/lib/storage";
 import { createProject, setIdeate, unlockStage, archiveProject, type ProjectScope } from "@/lib/data/projects";
 import { addCalendarEntry, captureIdea, createOffer, createPillar } from "@/lib/data/planning";
+import { addKnowledge } from "@/lib/data/knowledge";
 import { generateContent, patchContent } from "@/lib/data/content";
 import { generateVisuals } from "@/lib/data/pipeline";
 import { storeAsset } from "@/lib/data/assets";
@@ -55,6 +56,7 @@ export interface Target {
   generationId: string;
   assetId: string;
   ideaId: string;
+  knowledgeId: string;
   slotId: string;
   offerId: string;
   pillarId: string;
@@ -208,6 +210,13 @@ export async function newIdea(scope: SessionScope & { tenantId: string }): Promi
   return (await one<{ id: string }>("SELECT id FROM ideas WHERE tenant_id=$1 AND raw_text LIKE $2", [scope.tenantId, `%${tag}`])).id;
 }
 
+/** One item on A's knowledge shelf, for the T5 cases. */
+export async function newKnowledge(scope: SessionScope & { tenantId: string }): Promise<string> {
+  const tag = randomUUID().slice(0, 6);
+  const id = await addKnowledge(scope, { title: `Shelf ${MARK} ${tag}`, kind: "note", body: `${MARK} kept` });
+  return id!;
+}
+
 export async function newSlot(scope: SessionScope & { tenantId: string }, pillarId: string | null): Promise<string> {
   const tag = randomUUID().slice(0, 6);
   await addCalendarEntry(scope, { date: "2030-01-15", pillarId, channel: "linkedin", topic: `${MARK} slot ${tag}`, hookAngle: `${MARK} hook`, cta: "Book a call" });
@@ -313,6 +322,7 @@ export async function buildFixture(): Promise<Fixture> {
   const assetId = await newAsset(scopeA);
   const incomingKey = await newIncoming(A);
   const ideaId = await newIdea(scopeA);
+  const knowledgeId = await newKnowledge(scopeA);
   const slotId = await newSlot(scopeA, pillarId);
   const offerId = await newOffer(scopeA);
   const proposalId = (await one<{ id: string }>(
@@ -356,7 +366,7 @@ export async function buildFixture(): Promise<Fixture> {
   const commentId = await newComment(A, itemId, visualId, clientA);
 
   const a: Target = {
-    tenantId: A, projectId: PA, itemId, generationId, assetId, ideaId, slotId, offerId, pillarId, pillar2Id, sampleId,
+    tenantId: A, projectId: PA, itemId, generationId, assetId, ideaId, knowledgeId, slotId, offerId, pillarId, pillar2Id, sampleId,
     proposalId, signalId, incomingKey, jobId, visualId, commentId, memberId: spareA, coachId, assignedCoachId: coach2, version, workspaceStatus: "archived",
   };
   const aIds: Record<string, string> = {

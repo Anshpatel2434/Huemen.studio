@@ -51,11 +51,12 @@ import { PUBLIC, endpointKeys } from "./helpers/endpoints";
 import { jar } from "./helpers/next-request";
 import {
   MARK, RUN, OBJECT_KEYS, SESSION_COOKIE, buildFixture, changedParts, dbReachable, describeOutcome, dropFixture, fingerprint, form,
-  leaksOf, newAsset, newIdea, newIncoming, newItem, newOffer, newOrgCoach, newPillar, newProject, newSample, newSlot, one, ownerDb,
+  leaksOf, newAsset, newIdea, newIncoming, newItem, newKnowledge, newOffer, newOrgCoach, newPillar, newProject, newSample, newSlot, one, ownerDb,
   refused, request, runAs, textOf, watched, type Fixture, type Outcome, type Person, type Target,
 } from "./helpers/cross-tenant";
 
 import * as brand from "@/app/w/[id]/brand/actions";
+import * as knowledge from "@/app/w/[id]/brand/knowledge/actions";
 import * as pillars from "@/app/w/[id]/brand/pillars/actions";
 import * as voice from "@/app/w/[id]/brand/voice/actions";
 import * as check from "@/app/w/[id]/check/actions";
@@ -158,6 +159,21 @@ const genericFailure = (o: Outcome) => o.kind === "value" && isNotOk(o.value) &&
 const params = <P extends Record<string, string | string[]>>(p: P) => ({ params: Promise.resolve(p) });
 const W = (t: Target, rest = "") => `/w/${t.tenantId}${rest}`;
 const P = (t: Target, rest = "") => `/w/${t.tenantId}/p/${t.projectId}${rest}`;
+
+// -- workspace: the knowledge shelf (T5) --------------------------------------------------
+// His rule 2: "Nothing here is shared with any other person's brain." Aimed at
+// A's shelf, a person of B must add nothing to it, change nothing on it and
+// remove nothing from it.
+{
+  const f = "src/app/w/[id]/brand/knowledge/actions.ts";
+  on(f, knowledge, "addKnowledgeAction", (fn, t) => fn(form({ tenantId: t.tenantId, title: "A note", kind: "note", body: "Kept." })));
+  on(f, knowledge, "updateKnowledgeAction", (fn, t) => fn(form({ tenantId: t.tenantId, id: t.knowledgeId, title: "Changed", kind: "note" })), {
+    fresh: async (fx) => ({ knowledgeId: await newKnowledge(fx.scopeA) }),
+  });
+  on(f, knowledge, "deleteKnowledgeAction", (fn, t) => fn(form({ tenantId: t.tenantId, id: t.knowledgeId })), {
+    fresh: async (fx) => ({ knowledgeId: await newKnowledge(fx.scopeA) }),
+  });
+}
 
 // -- workspace: brand ---------------------------------------------------------------------
 {

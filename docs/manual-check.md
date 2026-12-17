@@ -255,6 +255,43 @@ that is not a change to the words.
 five questions can still be approved. His rule is that it should not be, and
 that is the next piece of work on T4.
 
+## 4g. The knowledge shelf (T5)
+
+Go to **Brand core › Knowledge**. It is the sixth tab.
+
+Add something you would actually want a draft to know — how you price a thing,
+how your field works, a rule your company follows. Give it a title, leave
+"May be quoted in public" on **Ask me first**, and write the note.
+
+**Expect:** it appears in the list above the form, and opens again for editing
+or removing.
+
+**Then check it reaches a draft.** Draft a piece whose subject the note
+touches. Text only, no image spend.
+
+```powershell
+npm run format:smoke -- <tenantId> <projectId> proposal "whatever your note is about"
+```
+
+**Expect:** the draft reflects what the note said. A note about what a price
+includes should shape the deliverables; a number it does not state should
+still come out as `[REVIEW: fee]`, because a fact inside a note is not a fact
+on file.
+
+**To see the block itself:**
+
+```powershell
+npm run brain:block -- <tenantId> proposal
+```
+
+**Expect:** `version 12`, and a `## WHAT THEY KNOW` section holding your
+item's card, sitting above `## VOICE`.
+
+**One thing worth testing on purpose:** add an item with kind **Someone else's
+work** and put a distinctive sentence in its note. That sentence must never
+appear in the block or in a draft — their work is a source to name, never text
+to reuse, so it is not put in the prompt at all.
+
 ---
 
 ## 5. The renderer and exports (part of T4's block)
@@ -331,7 +368,6 @@ not started:
 | | Task | Why it is not done |
 |---|---|---|
 | **T3** | Declutter the dashboard and editor | Not started |
-| **T5** | Memory that persists | Not started |
 | **T6** | Infographics | Blocked on T7 |
 | **T7** | A trainable design system | Not started |
 | **T9** | Onboarding builds the whole core | Blocked on T7 and T8 |
@@ -342,6 +378,12 @@ and the five questions are on screen (section 4f). Still open there —
 `[NEEDS: …]` gap markers do not exist, the gate **reports rather than stops**
 (a failing piece can still be approved), and `canReturnAgain`/`handOver` are
 written and tested but wired to nothing.
+
+**T5 is built** (section 4g): the knowledge shelf, which is the half of
+"memory" he pointed at. Still open there — the system cannot yet say when a
+shelf item contradicts the facts on file, cannot offer "you have told me this
+three times, shall I keep it?", and does not read `admired.md` for structure
+when planning a piece.
 
 **T8's last box is a conversation, not code:** re-share the brain modelling with
 Sahil for alignment before building further on it.

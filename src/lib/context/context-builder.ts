@@ -39,7 +39,7 @@ import { cutAtSentence } from "./cut";
  * check also carries their aspiration, so a draft aimed where they want to
  * sound isn't marked down for not matching their old writing.
  */
-export const CONTEXT_VERSION = 11; // 11: the System Brain reaches the prompt — the house rule, the recipe, the format card and the drills a recipe names, chosen per task by lib/brain/select, with anything the job asked for and the brain has not got written in as a gap rather than filled; 10: the visual block carries the reading of their reference designs (look, visual direction matched to the voice, what pictures avoid; lib/visual/core lookLines); 9: the rewrite and the reply blocks carry their stories and proofs (the facts rule names them), offers and pillars go to 12, the samples are cut at a sentence past 1,500 characters, and every cap that bites is a warning; 8: the measured length for the platform is in the block and, with the em-dash rule, on `writing` for the code-owned contract; 7: offers carry what is included and how they are priced; 6: Visual Core, beliefs, pillars and strategy answers are in the block (no task input carries brand data)
+export const CONTEXT_VERSION = 12; // 12: the person's own shelf reaches the prompt (T5, knowledge/) -- each item's card, their notes' text, and in the block itself his three rules: their views are theirs, a fact in a note is not a fact on file, someone else's work is a source to name and never text to reuse; 11: the System Brain reaches the prompt — the house rule, the recipe, the format card and the drills a recipe names, chosen per task by lib/brain/select, with anything the job asked for and the brain has not got written in as a gap rather than filled; 10: the visual block carries the reading of their reference designs (look, visual direction matched to the voice, what pictures avoid; lib/visual/core lookLines); 9: the rewrite and the reply blocks carry their stories and proofs (the facts rule names them), offers and pillars go to 12, the samples are cut at a sentence past 1,500 characters, and every cap that bites is a warning; 8: the measured length for the platform is in the block and, with the em-dash rule, on `writing` for the code-owned contract; 7: offers carry what is included and how they are priced; 6: Visual Core, beliefs, pillars and strategy answers are in the block (no task input carries brand data)
 
 /** What the context is for (spec 01 §3 load order). Undefined reads as "write". */
 export type ContextTask = "write" | "rewrite" | "check" | "reply";
@@ -194,6 +194,30 @@ export interface BrandContextInput {
    * that bites is a warning, so nobody has to guess what the model did not see.
    */
   caps?: ContextCap[];
+  /**
+   * The person's own shelf: what they added by hand and want the system to
+   * know (T5, knowledge/). Comes in here like everything else, because there
+   * is one context block and one function that builds it (INV-2).
+   */
+  knowledge?: KnowledgeInput[] | null;
+}
+
+/**
+ * One item off the shelf, as his card writes it.
+ *
+ * `body` is carried only for their own material. His rule for someone else's
+ * work is that it is "a source to cite, never text to reuse", and the surest
+ * way to keep a stranger's sentences out of a draft is to keep them out of the
+ * prompt -- so the caller sends the card and not the text.
+ */
+export interface KnowledgeInput {
+  title: string;
+  kind: "note" | "document" | "theirs" | "link";
+  about?: string;
+  useFor?: string;
+  quotable?: "yes" | "no" | "ask";
+  body?: string;
+  source?: string | null;
 }
 
 export interface ContextCap {
@@ -602,6 +626,55 @@ function serializeBrain(brain: BrainInput): string[] {
   return lines;
 }
 
+const KIND_WORD: Record<string, string> = {
+  note: "their note",
+  document: "their document",
+  theirs: "someone else's work",
+  link: "a link",
+};
+
+/**
+ * WHAT THEY KNOW -- the shelf the person keeps by hand (T5).
+ *
+ * Three of his rules are written into the block itself rather than trusted to
+ * be remembered, because this is the section most likely to be misread as
+ * source material:
+ *
+ *  - "A note is the person's own material, so their views in it can be used as
+ *    their views."
+ *  - "A fact inside a note is not yet a fact on file. A number, a name or a
+ *    claim about the world is checked, or attributed, before it is printed."
+ *  - "Someone else's document kept here is a source to cite, never text to
+ *    reuse."
+ *
+ * And the card's own "May be quoted in public" travels with each item, since
+ * an item nobody cleared for print is the one a draft must not quote.
+ */
+function serializeKnowledge(items: KnowledgeInput[]): string[] {
+  const kept = items.filter((i) => nonEmpty(i?.title));
+  if (!kept.length) return [];
+  const lines: string[] = [
+    "## WHAT THEY KNOW",
+    "Their own shelf. Their views here are theirs and may be written as theirs.",
+    "A fact inside a note is not a fact on file: a number, a name or a claim about the world is checked or attributed before it is printed, never asserted because it appears here.",
+    "Someone else's work is a source to name, never text to reuse.",
+  ];
+  for (const i of kept) {
+    const quotable =
+      i.quotable === "no" ? "never quote this in public"
+      : i.quotable === "yes" ? "may be quoted in public"
+      : "ask before quoting it in public";
+    const head = [`### ${i.title.trim()} (${KIND_WORD[i.kind] ?? i.kind}, ${quotable})`];
+    if (nonEmpty(i.about)) head.push(`About: ${i.about!.trim()}`);
+    if (nonEmpty(i.useFor)) head.push(`Use it for: ${i.useFor!.trim()}`);
+    if (nonEmpty(i.source)) head.push(`Source: ${i.source!.trim()}`);
+    lines.push("", ...head);
+    // Their own material only; see the note on KnowledgeInput.
+    if (nonEmpty(i.body) && i.kind !== "theirs") lines.push(i.body!.trim());
+  }
+  return lines;
+}
+
 function serialize(input: BrandContextInput, warnings: string[]): string {
   const bp = input.brandProfile ?? {};
   const vg = input.voiceGuide ?? {};
@@ -655,6 +728,13 @@ function serialize(input: BrandContextInput, warnings: string[]): string {
     for (const g of input.brain.gaps ?? []) warnings.push(`Method: ${g.what} is missing. ${g.lacks}`);
     const trimmed = input.brain.trimmed ?? [];
     if (trimmed.length) warnings.push(`Method: ${trimmed.length} drills the recipe names did not fit the load.`);
+  }
+
+  if (input.knowledge?.length) {
+    // After the method and before the voice: what they know is material, and
+    // the voice is manner. The same order their brain keeps them in.
+    const shelf = serializeKnowledge(input.knowledge);
+    if (shelf.length) lines.push("", ...shelf);
   }
 
   if (input.voicePack) lines.push("", ...serializeVoicePack(input.voicePack, input.platform, input.task ?? "write", warnings));

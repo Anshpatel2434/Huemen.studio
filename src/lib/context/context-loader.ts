@@ -19,6 +19,7 @@ import { buildBrandContext, type BrandContext, type ContextCap, type ContextTask
 import { platformLines, platformRule } from "@/lib/voice/platforms";
 import { visualCoreLines } from "@/lib/visual/core";
 import { loadBrain } from "@/lib/brain/load";
+import { knowledgeForContext } from "@/lib/data/knowledge";
 
 /** How many offers and pillars the block carries (H2: the cap is recorded when it bites). */
 const OFFERS_MAX = 12;
@@ -49,6 +50,10 @@ export async function loadBrandContext(
     : null;
   // Loaded outside the query below so the pack's own access rules run once.
   const pack = await loadPackForWorkspace(scope);
+  // Their own shelf (T5). Loaded for every task, not opted into like the
+  // brain: it is short, it is theirs, and the complaint was that it existed
+  // and never reached anything.
+  const knowledge = await knowledgeForContext(scope);
   let voicePack: VoicePackInput | null = null;
   const caps: ContextCap[] = [];
   if (pack) {
@@ -74,7 +79,7 @@ export async function loadBrandContext(
       )
     ).rows[0];
 
-    if (!bp) return buildBrandContext({ language, voicePack, platform, task, caps, brain });
+    if (!bp) return buildBrandContext({ language, voicePack, platform, task, caps, brain, knowledge });
 
     const vg = (
       await c.query(`SELECT * FROM voice_guides WHERE brand_profile_id = $1 LIMIT 1`, [bp.id])
@@ -113,6 +118,7 @@ export async function loadBrandContext(
       voicePack,
       platform,
       brain,
+      knowledge,
       task,
       caps,
       brandProfile: {
