@@ -34,8 +34,8 @@ function sign(payload: string): string {
 /** The signed value: who, until when, and the account's session_version at sign-in. */
 type Signed = Session & { exp?: number; sv?: number };
 
-function encode(session: Session, sv: number): string {
-  const payload = Buffer.from(JSON.stringify({ ...session, sv, exp: Date.now() + MAX_AGE_S * 1000 })).toString("base64url");
+function encode(session: Session, sv: number, ttlMs = MAX_AGE_S * 1000): string {
+  const payload = Buffer.from(JSON.stringify({ ...session, sv, exp: Date.now() + ttlMs })).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
 
@@ -104,6 +104,38 @@ export async function startSession(session: Session): Promise<void> {
  * account's session_version retires every copy of its session cookie (this
  * browser, other devices, a copied header), not only the one in this browser.
  */
+/** The cookie the session lives in, for anything that has to set it outside a request. */
+export const SESSION_COOKIE = COOKIE;
+
+/**
+ * How long a render session lasts. Long enough to draw one artboard, short
+ * enough that a copy of it is worth nothing by the time anyone has it.
+ */
+export const RENDER_SESSION_MS = 2 * 60 * 1000;
+
+/**
+ * A session cookie for a headless browser to carry while it renders one
+ * artboard (lib/visual/render).
+ *
+ * It is a REAL session, not a bypass, and that is the point: it is signed the
+ * same way, and `getSession` checks it the same way — the account must still
+ * be active, its workspace active, and its `session_version` unchanged. A
+ * person signed out, disabled or archived cannot be rendered as. It differs
+ * from an ordinary session only in lasting two minutes instead of a day.
+ *
+ * The alternative — a render endpoint that skips auth and takes a tenant id on
+ * trust — is exactly the cross-tenant hole INV-1 exists to prevent. There is
+ * no such path, and there should never be one.
+ */
+export async function renderSessionCookie(session: Session): Promise<{ name: string; value: string; expires: number }> {
+  const sv = (await getAccount(session.userId))?.sessionVersion ?? 0;
+  return {
+    name: COOKIE,
+    value: encode(session, sv, RENDER_SESSION_MS),
+    expires: Math.floor((Date.now() + RENDER_SESSION_MS) / 1000),
+  };
+}
+
 export async function signOut(): Promise<void> {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;

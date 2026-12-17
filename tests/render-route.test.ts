@@ -103,3 +103,38 @@ describe("the readiness signal", () => {
     expect(src).toMatch(/SETTLE_MS/);
   });
 });
+
+describe("the render session", () => {
+  // The headless browser must be a real signed-in person, not a hole.
+  it("is a real session, checked the same way, that dies in two minutes", async () => {
+    const src = readFileSync("src/lib/auth/index.ts", "utf8");
+    // Minted with the same encode() and the same session_version, so getSession
+    // still rejects a signed-out, disabled or archived account.
+    expect(src).toMatch(/export async function renderSessionCookie/);
+    expect(src).toMatch(/encode\(session, sv, RENDER_SESSION_MS\)/);
+    expect(src).toMatch(/sessionVersion/);
+    expect(src).toMatch(/RENDER_SESSION_MS = 2 \* 60 \* 1000/);
+  });
+
+  it("the renderer carries that cookie and nothing else", () => {
+    const src = readFileSync("src/lib/visual/render.ts", "utf8");
+    expect(src).toContain("renderSessionCookie");
+    expect(src).toContain("page.setCookie");
+    // No side door: nothing that would let a render skip the tenant check.
+    expect(src).not.toMatch(/service[_-]?role|bypassRls|SUPERUSER|DATABASE_ADMIN_URL/i);
+  });
+
+  it("always closes the browser, so a failure does not leak one", () => {
+    const src = readFileSync("src/lib/visual/render.ts", "utf8");
+    expect(src).toMatch(/finally\s*\{[\s\S]*browser\?\.close\(\)/);
+  });
+
+  it("fails loudly rather than returning a half-drawn file", () => {
+    const src = readFileSync("src/lib/visual/render.ts", "utf8");
+    // A render that half-worked is a PNG with fallback fonts that nobody can
+    // spot by looking, so every bad path throws instead of returning.
+    for (const guard of ["did not settle", "answered ${res.status()}", "no size", "rendered nothing"]) {
+      expect(src, guard).toContain(guard);
+    }
+  });
+});
