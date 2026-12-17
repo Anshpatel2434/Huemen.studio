@@ -16,7 +16,11 @@ import { RenderImages } from "./render-images";
 export const metadata = { title: "Export" };
 
 /** What each kept file is called where it is offered. */
-const ARTBOARD_LABEL: Record<string, string> = { post: "Post image", quote: "Quote card", carousel: "Carousel frame" };
+const ARTBOARD_LABEL: Record<string, string> = { post: "Post image", quote: "Quote card", carousel: "Slide" };
+
+/** A carousel frame says which of how many; a single image just says what it is. */
+const fileLabel = (f: { artboard: string; frame: number; of: number }) =>
+  f.of > 1 ? `${ARTBOARD_LABEL[f.artboard]} ${f.frame + 1}/${f.of}` : ARTBOARD_LABEL[f.artboard];
 
 export default async function ExportPage({ params }: PageProps<"/w/[id]/p/[pid]/export">) {
   const { id, pid } = await params;
@@ -118,8 +122,8 @@ export default async function ExportPage({ params }: PageProps<"/w/[id]/p/[pid]/
                         {kept.length > 0 ? (
                           <span className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-xs">
                             {kept.map((f) => (
-                              <a key={f.artboard} href={f.url} download className="underline text-ink-muted hover:text-ink whitespace-nowrap">
-                                {ARTBOARD_LABEL[f.artboard]} <span className="text-ink-faint">{f.width}&times;{f.height}</span>
+                              <a key={`${f.artboard}:${f.frame}`} href={f.url} download className="underline text-ink-muted hover:text-ink whitespace-nowrap">
+                                {fileLabel(f)} <span className="text-ink-faint">{f.width}&times;{f.height}</span>
                               </a>
                             ))}
                           </span>

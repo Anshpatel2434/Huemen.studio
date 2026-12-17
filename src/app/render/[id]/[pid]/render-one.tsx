@@ -148,10 +148,12 @@ export function RenderOne({
           <QuoteCard layout={design.layouts.quote} s={s} t={t} fonts={fp} brand={brandName}
             logo={logo} text={text} picture={picture} />
         ) : (
-          // One frame, not the strip: a carousel is rendered a slide at a time,
-          // so each file is exactly the channel's size.
+          // One frame, not the strip: a carousel is rendered a slide at a
+          // time, so each file is exactly the channel's size. firstIndex and
+          // total are what tell that lone frame it is "3 / 7" and not "1 / 1".
           <CarouselFrames layout={design.layouts.carousel} slides={[slides[frame]?.text ?? ""]}
-            ctaIndex={slides[frame]?.src.kind === "cta" ? 0 : -1} s={s} t={t} fonts={fp}
+            firstIndex={frame} total={slides.length}
+            ctaIndex={slides.findIndex((sl) => sl.src.kind === "cta")} s={s} t={t} fonts={fp}
             frameWidth={w} text={text} cover={frame === 0 ? picture : null} brand={brandName} logo={logo} />
         )}
       </div>

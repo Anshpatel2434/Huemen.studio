@@ -1,16 +1,18 @@
 /**
  * Turning a visual into a file.
  *
- * Until now a visual existed only as a design: `image_assets` held the layout,
- * the scheme and the tweaks, and `storage_key` was null on every row of kind
- * `single`, `quote_card` and `carousel_frame`. The picture behind a visual had
- * a file; the visual itself never did, because it was only ever drawn in
- * somebody's browser. This fills that column in.
+ * A visual used to exist only as a design: `image_assets` held the layout, the
+ * scheme and the tweaks, and no file, because it was only ever drawn in
+ * somebody's browser.
  *
- * So a render is not a new asset. It is the file the visual always implied,
- * written onto the row that already describes it — which is why a second
- * render replaces the file rather than making a version. The design is the
- * thing with history; the file is derived from it.
+ * A render is a child row of that design (migration 0031), the way a picture
+ * is: `parent_id` names the design, `params.frame` says which slide it is. One
+ * row per file, because a carousel is eight images and not one — putting a
+ * list of keys inside the design row's JSON would hide what exists and leave
+ * orphans behind every time a piece is edited down to fewer slides.
+ *
+ * Re-rendering replaces, it does not version. The design is the thing with
+ * history; a file derived from it in three seconds is not worth keeping twice.
  */
 import "server-only";
 import { randomUUID } from "node:crypto";
@@ -18,7 +20,8 @@ import { withTenantSession } from "@/db/session";
 import { appSignedUrl, storage, tenantKey } from "@/lib/storage";
 import { logGeneration } from "@/lib/ai";
 import { renderArtboard, NoBrowser, browserPath } from "@/lib/visual/render";
-import type { ArtboardKind } from "@/lib/visual/design";
+import { ARTBOARDS, type ArtboardKind } from "@/lib/visual/design";
+import { slidesOf } from "@/lib/visual/slides";
 import type { ProjectScope } from "./projects";
 
 /** The `image_assets.kind` each artboard is stored as. */
@@ -45,6 +48,13 @@ export interface RenderResult {
   ms: number;
 }
 
+/** How many frames this piece's carousel comes to; 1 for anything else. */
+export function frameCount(artboard: ArtboardKind, copy: { hook: string; body: string; cta?: string | null }): number {
+  // The board counts slides the same way, from the same function, so a file
+  // per slide means a file per slide somebody can actually see.
+  return artboard === "carousel" ? slidesOf({ hook: copy.hook, body: copy.body, cta: copy.cta ?? "" }).length : 1;
+}
+
 /**
  * Render one visual and keep the file.
  *
@@ -55,10 +65,24 @@ export interface RenderResult {
  */
 export async function renderVisual(
   scope: ProjectScope,
-  opts: { contentItemId: string; artboard: ArtboardKind; width?: number; height?: number; frame?: number },
+  opts: {
+    contentItemId: string;
+    artboard: ArtboardKind;
+    width?: number;
+    height?: number;
+    /** Which slide. Always 0 for a post or a quote card. */
+    frame?: number;
+    /**
+     * How many slides this carousel now has. Given on frame 0, any later
+     * frames left over from a longer version are removed, so a piece edited
+     * from eight slides down to five does not keep three files nobody can see.
+     */
+    frames?: number;
+  },
 ): Promise<RenderResult> {
   if (!scope.tenantId || !scope.userId) throw new RenderRefused("No workspace to render in.");
   const model = browserPath()?.split(/[\\/]/).pop() ?? "none";
+  const frame = opts.frame ?? 0;
   const started = Date.now();
 
   const fail = async (e: unknown): Promise<never> => {
@@ -83,7 +107,7 @@ export async function renderVisual(
       kind: opts.artboard,
       width: opts.width,
       height: opts.height,
-      frame: opts.frame,
+      frame,
     });
   } catch (e) {
     return fail(e);
@@ -93,17 +117,48 @@ export async function renderVisual(
     const key = tenantKey(scope.tenantId, "renders", `${randomUUID()}.png`);
     await storage().put(key, out.png, "image/png");
 
-    const assetId = await withTenantSession(scope, async (c) => {
-      const r = await c.query<{ id: string }>(
-        `UPDATE image_assets
-            SET storage_key = $1, width = $2, height = $3, status = 'ready'
-          WHERE project_id = $4 AND content_item_id = $5 AND kind = $6
-          RETURNING id`,
-        [key, out.width, out.height, scope.projectId, opts.contentItemId, ASSET_KIND[opts.artboard]],
-      );
-      if (!r.rows[0]) throw new RenderRefused("That visual is not on this project.");
-      return r.rows[0].id;
+    const { assetId, replaced } = await withTenantSession(scope, async (c) => {
+      const design = (
+        await c.query<{ id: string }>(
+          `SELECT id FROM image_assets
+            WHERE project_id = $1 AND content_item_id = $2 AND kind = $3 AND parent_id IS NULL
+            LIMIT 1`,
+          [scope.projectId, opts.contentItemId, ASSET_KIND[opts.artboard]],
+        )
+      ).rows[0];
+      if (!design) throw new RenderRefused("That visual is not on this project.");
+
+      // The files this render makes redundant: this frame's previous one, and
+      // on frame 0 any frame past the end of the carousel as it stands now.
+      const stale = (
+        await c.query<{ id: string; storage_key: string | null }>(
+          `DELETE FROM image_assets
+            WHERE parent_id = $1 AND kind = 'render'
+              AND ((params->>'frame')::int = $2 OR ($3::int IS NOT NULL AND (params->>'frame')::int >= $3))
+            RETURNING id, storage_key`,
+          [design.id, frame, frame === 0 && opts.frames ? opts.frames : null],
+        )
+      ).rows;
+
+      const id = (
+        await c.query<{ id: string }>(
+          `INSERT INTO image_assets
+             (tenant_id, project_id, content_item_id, kind, model, params, aspect_ratio,
+              storage_key, width, height, status, created_by, parent_id, is_current)
+           VALUES ($1,$2,$3,'render',$4,$5,$6,$7,$8,$9,'ready',$10,$11,true) RETURNING id`,
+          [
+            scope.tenantId, scope.projectId, opts.contentItemId, model,
+            JSON.stringify({ frame, artboard: opts.artboard }),
+            `${out.width}:${out.height}`, key, out.width, out.height, scope.userId, design.id,
+          ],
+        )
+      ).rows[0].id;
+      return { assetId: id, replaced: stale.map((r) => r.storage_key).filter((k): k is string => !!k) };
     });
+
+    // After the row is gone, never before: a file deleted for a write that
+    // then fails would leave a row pointing at nothing.
+    for (const old of replaced) await storage().delete(old).catch(() => undefined);
 
     await logGeneration(scope, {
       kind: "render", model, imageCount: 1, latencyMs: out.ms,
@@ -119,6 +174,10 @@ export async function renderVisual(
 export interface RenderedFile {
   contentItemId: string;
   artboard: ArtboardKind;
+  /** Which slide, 0-based. Always 0 for a post or a quote card. */
+  frame: number;
+  /** How many files this artboard came to, so a frame can be named "2 of 6". */
+  of: number;
   width: number;
   height: number;
   url: string;
@@ -132,18 +191,29 @@ export interface RenderedFile {
  */
 export async function renderedFiles(scope: ProjectScope): Promise<RenderedFile[]> {
   const rows = await withTenantSession(scope, async (c) =>
-    (await c.query<{ content_item_id: string; kind: string; width: number; height: number; storage_key: string }>(
-      `SELECT content_item_id, kind, width, height, storage_key FROM image_assets
-        WHERE project_id = $1 AND kind <> 'picture' AND storage_key IS NOT NULL
-        ORDER BY content_item_id, kind`,
+    (await c.query<{ content_item_id: string; artboard: string; frame: number; width: number; height: number; storage_key: string }>(
+      `SELECT content_item_id, params->>'artboard' AS artboard,
+              COALESCE((params->>'frame')::int, 0) AS frame, width, height, storage_key
+         FROM image_assets
+        WHERE project_id = $1 AND kind = 'render' AND storage_key IS NOT NULL
+        ORDER BY content_item_id, params->>'artboard', (params->>'frame')::int`,
       [scope.projectId],
     )).rows,
   );
+  // How many files each artboard came to, so a carousel frame can say which
+  // of how many it is without the page counting them again.
+  const total = new Map<string, number>();
+  for (const r of rows) total.set(`${r.content_item_id}:${r.artboard}`, (total.get(`${r.content_item_id}:${r.artboard}`) ?? 0) + 1);
+
   const out: RenderedFile[] = [];
   for (const r of rows) {
-    const artboard = ARTBOARD_OF[r.kind];
-    if (!artboard) continue;
-    out.push({ contentItemId: r.content_item_id, artboard, width: r.width, height: r.height, url: appSignedUrl(r.storage_key, 8 * 60 * 60) });
+    if (!ARTBOARDS.includes(r.artboard as ArtboardKind)) continue;
+    const artboard = r.artboard as ArtboardKind;
+    out.push({
+      contentItemId: r.content_item_id, artboard, frame: r.frame,
+      of: total.get(`${r.content_item_id}:${r.artboard}`) ?? 1,
+      width: r.width, height: r.height, url: appSignedUrl(r.storage_key, 8 * 60 * 60),
+    });
   }
   return out;
 }

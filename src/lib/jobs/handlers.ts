@@ -18,7 +18,7 @@ import { checkProject } from "@/lib/data/check";
 import { unlockStage } from "@/lib/data/projects";
 import { getProject, type ProjectScope } from "@/lib/data/projects";
 import { currentPictureId, cutOutPicture, drawPicture, madeSince, PictureError, resizePicture, type PictureRun } from "@/lib/data/pictures";
-import { ARTBOARD_OF, canRender, renderVisual } from "@/lib/data/renders";
+import { ARTBOARD_OF, canRender, frameCount, renderVisual } from "@/lib/data/renders";
 import { userMessage } from "@/lib/ai/errors";
 import { applyPictureComment, CommentError, failWaitingComments, finishComment } from "@/lib/data/visual-comments";
 import { ARTBOARDS, type ArtboardKind } from "@/lib/visual/design";
@@ -50,6 +50,10 @@ export interface RenderItem {
   contentItemId: string;
   artboard: ArtboardKind;
   name: string;
+  /** Which slide. 0 for a post or a quote card, 0..n-1 for a carousel. */
+  frame: number;
+  /** How many slides this carousel came to when the set was worked out. */
+  frames: number;
   done: boolean;
   error: string | null;
 }
@@ -80,13 +84,21 @@ const visualRender: JobHandler = async ({ scope, payload, progress, save, deadli
   if (!items) {
     const wanted = Array.isArray(payload.contentItemIds) ? (payload.contentItemIds as string[]) : null;
     const [visuals, content] = await Promise.all([listVisuals(ps), listContent(ps)]);
-    const name = new Map(content.map((c) => [c.id, c.hook || "Untitled"]));
+      const name = new Map(content.map((c) => [c.id, c.hook || "Untitled"]));
+    const copy = new Map(content.map((c) => [c.id, c]));
     const found: RenderItem[] = [];
     for (const v of visuals) {
       if (wanted && !wanted.includes(v.contentItemId)) continue;
       const artboard = ARTBOARD_OF[v.kind];
       if (!artboard) continue;
-      found.push({ contentItemId: v.contentItemId, artboard, name: name.get(v.contentItemId) ?? "Untitled", done: false, error: null });
+      const piece = copy.get(v.contentItemId);
+      if (!piece) continue;
+      // A carousel is as many files as it has slides, counted the same way the
+      // board counts them. Everything else is one.
+      const frames = frameCount(artboard, piece);
+      for (let frame = 0; frame < frames; frame++) {
+        found.push({ contentItemId: v.contentItemId, artboard, name: name.get(v.contentItemId) ?? "Untitled", frame, frames, done: false, error: null });
+      }
     }
     items = found;
     if (items.length === 0) throw new JobStop("There are no visuals to render yet.");
@@ -98,7 +110,13 @@ const visualRender: JobHandler = async ({ scope, payload, progress, save, deadli
     if (item.done) continue;
     if (didOne && Date.now() > deadline - ROOM_FOR_ONE_RENDER_MS) return { done: false };
     try {
-      await renderVisual(ps, { contentItemId: item.contentItemId, artboard: item.artboard });
+      await renderVisual(ps, {
+        contentItemId: item.contentItemId, artboard: item.artboard,
+        frame: item.frame,
+        // Only the first frame prunes: it is the one that knows the set is
+        // being made again from the top.
+        frames: item.frame === 0 ? item.frames : undefined,
+      });
       item.error = null;
     } catch (e) {
       item.error = userMessage(e);

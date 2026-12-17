@@ -156,13 +156,16 @@ describe("the render session", () => {
 describe("keeping the file", () => {
   const SRC = "src/lib/data/renders.ts";
 
-  it("fills in the visual's own row rather than making a new asset", () => {
+  it("gives each file its own row, hung off the design it came from", () => {
     const src = readFileSync(SRC, "utf8");
-    // The design is the thing with history; the file is derived from it, so a
-    // second render replaces the file instead of making a version.
-    expect(src).toMatch(/UPDATE image_assets/);
-    expect(src).not.toMatch(/INSERT INTO image_assets/);
-    expect(src).toMatch(/kind = \$6/);
+    // One row per image, the way a picture is stored. A carousel is eight
+    // images, not one, and a list of keys inside the design row's JSON would
+    // hide what exists and orphan files whenever a piece loses a slide.
+    expect(src).toMatch(/INSERT INTO image_assets/);
+    expect(src).toMatch(/'render'/);
+    expect(src).toMatch(/parent_id = \$1 AND kind = 'render'/);
+    // The design row stays a design: it is not where a derived file lives.
+    expect(src).not.toMatch(/UPDATE image_assets\s+SET storage_key/);
   });
 
   it("maps each artboard to the row it is stored as", () => {
@@ -238,5 +241,50 @@ describe("the render job", () => {
     expect(src).toMatch(/appSignedUrl\(r\.storage_key, 8 \* 60 \* 60\)/);
     // Scoped to the project, so another workspace's rows are never listed.
     expect(src).toMatch(/WHERE project_id = \$1/);
+  });
+});
+
+describe("a carousel is as many files as it has slides", () => {
+  it("knows its real place, not its place in the array it was handed", () => {
+    // CarouselFrames asks for text, numbers itself and draws its progress bar
+    // by the index within `slides`. The renderer passes ONE slide, so without
+    // firstIndex/total every frame came back as the hook, numbered "1 / 1" —
+    // seven byte-identical files that looked like a working carousel.
+    const src = readFileSync("src/app/w/[id]/p/[pid]/visual/visual-layouts.tsx", "utf8");
+    expect(src).toMatch(/const pos = firstIndex \+ k/);
+    expect(src).toMatch(/const n = total \?\? slides\.length/);
+    expect(src).toMatch(/\{pos \+ 1\}\/\{n\}/);
+    expect(src).toMatch(/text\(\{ kind: "slide", index: pos \}\)/);
+    // The progress bar runs the carousel's length, not the array's.
+    expect(src).toMatch(/Array\.from\(\{ length: n \}/);
+    expect(src).not.toMatch(/background: p\.bold.*j <= k /);
+  });
+
+  it("leaves the board exactly as it was", () => {
+    // Both default to the array, so the strip on the Visual page is unchanged.
+    const src = readFileSync("src/app/w/[id]/p/[pid]/visual/visual-layouts.tsx", "utf8");
+    expect(src).toMatch(/firstIndex = 0/);
+    expect(src).toMatch(/total\?: number/);
+  });
+
+  it("tells the lone frame which slide it is", () => {
+    const src = readFileSync(CLIENT, "utf8");
+    expect(src).toMatch(/firstIndex=\{frame\} total=\{slides\.length\}/);
+    // The call to action is named by its place in the carousel, not in the array.
+    expect(src).toMatch(/ctaIndex=\{slides\.findIndex/);
+  });
+
+  it("renders one file per slide and prunes what a shorter piece left behind", () => {
+    const h = readFileSync("src/lib/jobs/handlers.ts", "utf8");
+    const job = h.slice(h.indexOf("const visualRender"), h.indexOf("const pillarDrafts"));
+    expect(job).toMatch(/const frames = frameCount\(artboard, piece\)/);
+    expect(job).toMatch(/for \(let frame = 0; frame < frames; frame\+\+\)/);
+    // Only frame 0 prunes: it is the one that knows the set is being re-made.
+    expect(job).toMatch(/frames: item\.frame === 0 \? item\.frames : undefined/);
+
+    const r = readFileSync("src/lib/data/renders.ts", "utf8");
+    expect(r).toMatch(/\(params->>'frame'\)::int >= \$3/);
+    // Replaced, not versioned: a file derived in three seconds is not history.
+    expect(r).toMatch(/storage\(\)\.delete\(old\)/);
   });
 });

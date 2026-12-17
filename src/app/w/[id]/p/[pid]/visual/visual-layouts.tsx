@@ -538,22 +538,33 @@ export function QuoteCard({ layout, s, t, fonts, brand, logo, text, frameRef, pi
 
 // ---- carousel -------------------------------------------------------------------
 
-export function CarouselFrames({ layout, slides, s, t, fonts, frameWidth, text, frameRef, ctaIndex, cover = null, brand = "", logo = null }: {
+export function CarouselFrames({ layout, slides, s, t, fonts, frameWidth, text, frameRef, ctaIndex, firstIndex = 0, total, cover = null, brand = "", logo = null }: {
   layout: CarouselLayout; slides: string[]; s: Scheme; t: Tweaks; fonts: Fonts; frameWidth: number;
   text: RenderText; frameRef?: (k: number) => (el: HTMLDivElement | null) => void;
-  /** The slide that is the call to action, if any (it gets the arrow). */
+  /** The slide that is the call to action, if any (it gets the arrow). Counted in the carousel, not in `slides`. */
   ctaIndex?: number;
+  /**
+   * Where `slides` starts in the carousel, and how long the carousel really
+   * is. They differ from the array only when it holds part of the carousel:
+   * the renderer photographs one slide at a time, and a slide that does not
+   * know its real place numbers itself "1 / 1".
+   */
+  firstIndex?: number;
+  total?: number;
   /** A picture on the first frame (the cover). */
   cover?: Picture;
   brand?: string;
   logo?: string | null;
 }) {
-  const n = slides.length;
+  const n = total ?? slides.length;
   const center = t.align === "center";
   return (
     <div className="flex gap-2 p-2 bg-panel">
       {slides.map((_, k) => {
-        const first = k === 0;
+        // Where this frame sits in the carousel, which is where it sits in the
+        // array only when the array is the whole carousel.
+        const pos = firstIndex + k;
+        const first = pos === 0;
         const pic = first ? cover : null;
         if (pic && isDrawnIn(pic)) {
           return (
@@ -562,24 +573,24 @@ export function CarouselFrames({ layout, slides, s, t, fonts, frameWidth, text, 
             </div>
           );
         }
-        const alt = layout === "standard" && k % 2 === 1;
+        const alt = layout === "standard" && pos % 2 === 1;
         // On a cover picture the frame keeps its layout (number, counter, progress), drawn in white over the shade.
         // A cut-out keeps the frame's own colours, with nothing over it.
         const over = isBackdrop(pic);
         const p = over ? overPicture(t) : paint(s, t, alt ? "inverse" : "normal");
         const al: CSSProperties = { textAlign: t.align, alignItems: center ? "center" : "flex-start", gap: "5cqw" };
-        const part = first ? "headline" : k === ctaIndex ? "cta" : "body";
+        const part = first ? "headline" : pos === ctaIndex ? "cta" : "body";
         const size = fz(first ? 0.95 : 0.72, t, 170);
         const body = (
           <div className="min-h-0 w-full flex gap-[0.3em]" style={{ flex: "0 1 auto", justifyContent: center ? "center" : "flex-start", color: p.words, fontFamily: fonts.display, textShadow: over ? SHADOW : undefined }}>
-            {k === ctaIndex && <span className="shrink-0 leading-snug" style={{ fontSize: size }}>→</span>}
+            {pos === ctaIndex && <span className="shrink-0 leading-snug" style={{ fontSize: size }}>→</span>}
             <Fit part={part} size={size} v={over ? "end" : "center"} className={`${first ? "font-medium" : ""} leading-snug`} box={{ flex: center ? "0 1 auto" : "1 1 0%", width: "auto", minWidth: 0 }}>
-              {text({ kind: "slide", index: k })}
+              {text({ kind: "slide", index: pos })}
             </Fit>
           </div>
         );
         const count = (color: string, extra: CSSProperties = {}) => (
-          <span className="tracking-[0.15em] shrink-0" style={{ fontFamily: MONO, color, fontSize: fz(0.5, null, 170), ...extra }}>{k + 1}/{n}</span>
+          <span className="tracking-[0.15em] shrink-0" style={{ fontFamily: MONO, color, fontSize: fz(0.5, null, 170), ...extra }}>{pos + 1}/{n}</span>
         );
         return (
           <div key={k} className="shrink-0" style={{ width: frameWidth }}>
@@ -588,7 +599,7 @@ export function CarouselFrames({ layout, slides, s, t, fonts, frameWidth, text, 
               {over && <Shade t={t} />}
               {layout === "numbered" ? (
                 <div className={`${pic ? (pic.cutout ? CUT_TEXT : "absolute inset-0") : "h-full"} flex flex-col justify-between p-[10%]`} style={al}>
-                  <span className="font-medium leading-none shrink-0" style={{ fontFamily: fonts.display, color: p.showMarks ? p.accent : p.fg, fontSize: fz(p.bold ? 2.4 : 2, t, 170), textShadow: over ? SHADOW : undefined }}>{String(k + 1).padStart(2, "0")}</span>
+                  <span className="font-medium leading-none shrink-0" style={{ fontFamily: fonts.display, color: p.showMarks ? p.accent : p.fg, fontSize: fz(p.bold ? 2.4 : 2, t, 170), textShadow: over ? SHADOW : undefined }}>{String(pos + 1).padStart(2, "0")}</span>
                   {body}
                   {count(p.fg, { opacity: 0.6 })}
                 </div>
@@ -596,8 +607,8 @@ export function CarouselFrames({ layout, slides, s, t, fonts, frameWidth, text, 
                 <div className={`${pic ? (pic.cutout ? CUT_TEXT : "absolute inset-0") : "h-full"} flex flex-col justify-between p-[10%] pb-[8%]`} style={al}>
                   {body}
                   <div className="w-full flex gap-[3%] shrink-0">
-                    {slides.map((__, j) => (
-                      <span key={j} className="flex-1 rounded-full" style={{ height: p.bold ? 4 : 3, background: j <= k ? (p.showMarks ? p.accent : p.fg) : `color-mix(in srgb, ${p.fg} 18%, transparent)` }} />
+                    {Array.from({ length: n }, (__, j) => (
+                      <span key={j} className="flex-1 rounded-full" style={{ height: p.bold ? 4 : 3, background: j <= pos ? (p.showMarks ? p.accent : p.fg) : `color-mix(in srgb, ${p.fg} 18%, transparent)` }} />
                     ))}
                   </div>
                 </div>
