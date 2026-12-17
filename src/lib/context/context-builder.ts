@@ -39,7 +39,7 @@ import { cutAtSentence } from "./cut";
  * check also carries their aspiration, so a draft aimed where they want to
  * sound isn't marked down for not matching their old writing.
  */
-export const CONTEXT_VERSION = 10; // 10: the visual block carries the reading of their reference designs (look, visual direction matched to the voice, what pictures avoid; lib/visual/core lookLines); 9: the rewrite and the reply blocks carry their stories and proofs (the facts rule names them), offers and pillars go to 12, the samples are cut at a sentence past 1,500 characters, and every cap that bites is a warning; 8: the measured length for the platform is in the block and, with the em-dash rule, on `writing` for the code-owned contract; 7: offers carry what is included and how they are priced; 6: Visual Core, beliefs, pillars and strategy answers are in the block (no task input carries brand data)
+export const CONTEXT_VERSION = 11; // 11: the System Brain reaches the prompt — the house rule, the recipe, the format card and the drills a recipe names, chosen per task by lib/brain/select, with anything the job asked for and the brain has not got written in as a gap rather than filled; 10: the visual block carries the reading of their reference designs (look, visual direction matched to the voice, what pictures avoid; lib/visual/core lookLines); 9: the rewrite and the reply blocks carry their stories and proofs (the facts rule names them), offers and pillars go to 12, the samples are cut at a sentence past 1,500 characters, and every cap that bites is a warning; 8: the measured length for the platform is in the block and, with the em-dash rule, on `writing` for the code-owned contract; 7: offers carry what is included and how they are priced; 6: Visual Core, beliefs, pillars and strategy answers are in the block (no task input carries brand data)
 
 /** What the context is for (spec 01 §3 load order). Undefined reads as "write". */
 export type ContextTask = "write" | "rewrite" | "check" | "reply";
@@ -178,6 +178,16 @@ export interface BrandContextInput {
   language?: string;
   /** What the context is for; decides which voice parts load, in what order. */
   task?: ContextTask;
+  /**
+   * What the System Brain hands over for this run: the house rule, the recipe,
+   * the format card, the drills the recipe names (lib/brain/select).
+   *
+   * It comes in here rather than being stitched on by whoever is generating,
+   * because there is one context block and one function that builds it
+   * (INV-2). A second place that glues craft onto a prompt is the start of
+   * two products behaving differently.
+   */
+  brain?: BrainInput | null;
   /**
    * A list the loader capped before it reached the builder (offers, pillars,
    * the samples, the lexicon): how many it shows and how many there are. A cap
@@ -530,6 +540,68 @@ function serializeVoicePack(
   }
 }
 
+/** One file of the brain, as the loader hands it over. */
+export interface BrainFileInput {
+  path: string;
+  title: string;
+  kind: string;
+  /** Why it is in this load. */
+  why?: string;
+  useWhen?: string | null;
+  body: string;
+}
+
+export interface BrainInput {
+  files?: BrainFileInput[];
+  /**
+   * What the job asked the brain for and did not get.
+   *
+   * `01-operating-rules/load-order.md`: "Say which one, and what the piece
+   * will lack because of it. Do not fill the gap from general knowledge about
+   * people like them." So a gap is written into the block, where the model
+   * reads it, instead of being dropped on the floor.
+   */
+  gaps?: { what: string; lacks: string }[];
+  /**
+   * Held by the brain and left out of this run to keep it lean. Separate from
+   * `gaps`: the brain is not missing these, this run simply did not carry
+   * them, and telling the model otherwise would be false.
+   */
+  trimmed?: string[];
+}
+
+/**
+ * The craft, between who they are and how they sound.
+ *
+ * That is where the brain's own load order puts it: the person's core, then
+ * the house rule against inventing, then the recipe and the card, and only
+ * then their voice.
+ */
+function serializeBrain(brain: BrainInput): string[] {
+  const files = (brain.files ?? []).filter((f) => nonEmpty(f?.body));
+  const gaps = brain.gaps ?? [];
+  const trimmed = brain.trimmed ?? [];
+  if (!files.length && !gaps.length && !trimmed.length) return [];
+
+  const lines: string[] = ["## HOW THIS IS MADE", "The method for this job. Follow it; it is not background reading."];
+  for (const f of files) {
+    lines.push("", `### ${f.title} (${f.kind}${nonEmpty(f.why) ? `, ${f.why}` : ""})`);
+    if (nonEmpty(f.useWhen)) lines.push(`Use when: ${f.useWhen!.trim()}`);
+    lines.push(f.body.trim());
+  }
+  if (gaps.length) {
+    lines.push("", "### What is missing from the method");
+    lines.push("Do not fill these from general knowledge. Say so in the hand-over instead.");
+    for (const g of gaps) lines.push(`  - ${g.what}: ${g.lacks}`);
+  }
+  if (trimmed.length) {
+    lines.push("", "### Steps whose drill is not in this run");
+    lines.push("These exist and were not carried, to keep the load short. Work the step from the recipe alone and say in the hand-over that you did.");
+    for (const t of trimmed) lines.push(`  - ${t}`);
+  }
+  return lines;
+}
+
 function serialize(input: BrandContextInput, warnings: string[]): string {
   const bp = input.brandProfile ?? {};
   const vg = input.voiceGuide ?? {};
@@ -573,6 +645,16 @@ function serialize(input: BrandContextInput, warnings: string[]): string {
       if (inside.length) lines.push(`    Includes: ${inside.join("; ")}`);
       if (nonEmpty(o.pricing)) lines.push(`    Priced: ${o.pricing!.trim()}`);
     }
+  }
+
+  if (input.brain) {
+    const brain = serializeBrain(input.brain);
+    if (brain.length) lines.push("", ...brain);
+    // A gap in the method is a warning as well as a line in the block: it is
+    // the kind of thing somebody reading a log should not have to hunt for.
+    for (const g of input.brain.gaps ?? []) warnings.push(`Method: ${g.what} is missing. ${g.lacks}`);
+    const trimmed = input.brain.trimmed ?? [];
+    if (trimmed.length) warnings.push(`Method: ${trimmed.length} drills the recipe names did not fit the load.`);
   }
 
   if (input.voicePack) lines.push("", ...serializeVoicePack(input.voicePack, input.platform, input.task ?? "write", warnings));

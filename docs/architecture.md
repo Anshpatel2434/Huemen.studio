@@ -74,6 +74,37 @@ is the template version that wrote it (`prompt_version`, `prompt_template_id`).
 No module builds its own context: [`tests/context-invariant.test.ts`](../tests/context-invariant.test.ts)
 fails the build if data or page code writes brand data into a task input.
 
+### The System Brain in the block
+
+The client's craft — his rules, recipes, format cards and drills — lives in
+`brain_files` (shared rows, `tenant_id IS NULL`, migration 0032) and reaches a
+prompt through the *same* builder, as a `brain` input. It is not glued on by
+whoever is generating; a second place that assembles craft is how two parts of
+the product start behaving differently.
+
+What a run carries is decided by
+[`selectBrain`](../src/lib/brain/select.ts) (pure, no database) and fetched by
+[`loadBrain`](../src/lib/brain/load.ts). The rule it implements is the brain's
+own, `01-operating-rules/load-order.md`: *"Read only what the job needs."* So
+the load is per task — the format card for writing, `ai-writing-rules` for the
+second pass, the judge for a check, the visual files for a visual, and for a
+short reply nothing at all. A recipe names its drills in the table it ends
+with, and those are resolved against the craft shelf; the whole method for a
+LinkedIn point-of-view post is 18 files and ~42,800 characters, which is what
+`DEFAULT_BUDGET` was measured against rather than guessed at.
+
+Two kinds of absence are kept apart, because they mean different things to the
+model. A **gap** is a file the brain has not got, and the rule's instruction
+travels with it: *"Say which one, and what the piece will lack because of it.
+Do not fill the gap from general knowledge."* A **trim** is a file the brain
+has and this run did not carry. Both also become context warnings, so a log
+shows them without anyone hunting.
+
+The brain is opt-in per call (`loadBrandContext(..., { brain: { format } })`):
+the generation paths pass it, the pages that only want a completeness score do
+not, since fetching forty thousand characters of craft to print a number is
+waste.
+
 ## AI layer
 
 [`src/lib/ai`](../src/lib/ai) — one facade for text (`generateText`,

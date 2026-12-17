@@ -18,6 +18,7 @@ import { packCaps, packToContextInput } from "@/lib/voice/context";
 import { buildBrandContext, type BrandContext, type ContextCap, type ContextTask, type PlatformInput, type VoicePackInput } from "./context-builder";
 import { platformLines, platformRule } from "@/lib/voice/platforms";
 import { visualCoreLines } from "@/lib/visual/core";
+import { loadBrain } from "@/lib/brain/load";
 
 /** How many offers and pillars the block carries (H2: the cap is recorded when it bites). */
 const OFFERS_MAX = 12;
@@ -35,8 +36,17 @@ export async function loadBrandContext(
    * for the call that reads the designs again: with the old reading in the
    * context the model copied it word for word (2026-11-18).
    */
-  opts: { withoutLook?: boolean } = {},
+  /**
+   * brain: load the System Brain's method for this run as well (lib/brain).
+   * Opt-in, because most callers want the block to read a score off a page and
+   * fetching forty thousand characters of craft to do that would be waste.
+   * The generation paths pass it; the pages do not.
+   */
+  opts: { withoutLook?: boolean; brain?: { format?: string | null; recipe?: string | null } } = {},
 ): Promise<BrandContext> {
+  const brain = opts.brain
+    ? await loadBrain(scope, { task, format: opts.brain.format, recipe: opts.brain.recipe })
+    : null;
   // Loaded outside the query below so the pack's own access rules run once.
   const pack = await loadPackForWorkspace(scope);
   let voicePack: VoicePackInput | null = null;
@@ -64,7 +74,7 @@ export async function loadBrandContext(
       )
     ).rows[0];
 
-    if (!bp) return buildBrandContext({ language, voicePack, platform, task, caps });
+    if (!bp) return buildBrandContext({ language, voicePack, platform, task, caps, brain });
 
     const vg = (
       await c.query(`SELECT * FROM voice_guides WHERE brand_profile_id = $1 LIMIT 1`, [bp.id])
@@ -102,6 +112,7 @@ export async function loadBrandContext(
       language,
       voicePack,
       platform,
+      brain,
       task,
       caps,
       brandProfile: {

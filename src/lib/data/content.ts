@@ -146,7 +146,9 @@ function draftTask(formatKey: string, topic: string, pillar: string | null, angl
 async function prepareDraft(scope: ProjectScope, input: DraftInput) {
   const fmt = formatByKey(input.format);
   // The platform's rules and the person's own block for it (build step 2).
-  const context = await loadBrandContext(scope, "en", fmt.platform, fmt.reply ? "reply" : "write");
+  // The method for this run comes with the context, from the one builder
+  // (INV-2). A reply loads none of it, which is what load-order.md says.
+  const context = await loadBrandContext(scope, "en", fmt.platform, fmt.reply ? "reply" : "write", { brain: { format: fmt.key } });
   const template = await resolveTemplate(scope, fmt.templateKey);
   const topic = topicLine(input.topic);
   // An id that is not this workspace's pillar is dropped here, quietly: the
@@ -300,7 +302,7 @@ export async function rewritePartOf(
   const item = await findItem(scope, itemId);
   if (!item) return null;
   const fmt = formatByKey(item.format);
-  const context = await loadBrandContext(scope, "en", fmt.platform, "rewrite");
+  const context = await loadBrandContext(scope, "en", fmt.platform, "rewrite", { brain: { format: fmt.key } });
   const [pillar, angle] = await Promise.all([pillarName(scope, item.pillar_id), projectAngle(scope)]);
   const topic = topicLine(item.topic);
   const { text } = await runTask(scope, rewritePart, {
@@ -329,7 +331,9 @@ export async function regenerateWithSteer(scope: ProjectScope, itemId: string, s
   const item = await findItem(scope, itemId);
   if (!item) throw new ContentNotFoundError();
   const fmt = formatByKey(item.format);
-  const context = await loadBrandContext(scope, "en", fmt.platform, fmt.reply ? "reply" : "write");
+  // The method for this run comes with the context, from the one builder
+  // (INV-2). A reply loads none of it, which is what load-order.md says.
+  const context = await loadBrandContext(scope, "en", fmt.platform, fmt.reply ? "reply" : "write", { brain: { format: fmt.key } });
   const template = await resolveTemplate(scope, fmt.templateKey);
   const [pillar, angle] = await Promise.all([pillarName(scope, item.pillar_id), projectAngle(scope)]);
   const ask = steer.replace(/\s+/g, " ").trim().slice(0, 300);
