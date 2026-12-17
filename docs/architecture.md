@@ -105,6 +105,46 @@ the generation paths pass it, the pages that only want a completeness score do
 not, since fetching forty thousand characters of craft to print a number is
 waste.
 
+## Request to piece — the one pipeline (T10)
+
+Five named stages, in [`lib/pipeline/stages`](../src/lib/pipeline/stages.ts):
+**select → load → draft → judge → ship**. Every job runs the same path rather
+than each module arranging its own, and the run is written to
+`content_items.pipeline` (migration 0033) with the recipe stamped on
+`content_items.recipe` beside `prompt_version`. The record is the point: *was
+this judged before it shipped?* is a column, not a question for whoever
+shipped it.
+
+**select** ([`lib/pipeline/select`](../src/lib/pipeline/select.ts)) chooses one
+of his recipes. Their conditions are prose — *"has, or can be asked for, a real
+moment that set the thought off"* — so the candidates go to the model with
+their own `Use when` and `Don't use when` attached, through the
+`recipe_selector` prompt template. Narrowed by platform first. Returning **no
+recipe** is a valid answer: the format card carries the instruction, and three
+of his six recipes refuse outright, which a selector that always returns
+something would launder away. A path his brain does not hold is refused too.
+
+**load** and **draft** are `prepareDraft` and `generateText`; the chosen recipe
+is passed to the brain loader, so the selection is *loaded* (recipe + the
+drills it names), not merely recorded. A regenerate reuses the piece's own
+recipe — a steer changes direction within a method, not the method.
+
+The selector costs **one strong-model call per draft**, and that is deliberate.
+The cheap route was tried (17 December) and chose the story recipe for a job
+with no story on file, quoting that recipe's own condition back as its reason
+— the exact failure the stage exists to prevent. On the streamed path it runs
+before the first token, so the route sends a notice naming the recipe rather
+than leaving the canvas blank while it decides.
+
+**judge** runs the voice judge; **ship**
+([`lib/pipeline/ship`](../src/lib/pipeline/ship.ts)) runs the facts check and
+is a gate. Voice findings are shown, facts findings refuse: drift is theirs to
+accept, an unsupported claim published under their name is not. The check is
+code (`lib/voice/facts`), not a model call, so the gate is free and cannot be
+flaky. Approving goes through it — the save writes `edited` and the gate grants
+`approved`, so there is no second door — and a held piece keeps its reason on
+the row, because the page revalidates and client state would not survive it.
+
 ## AI layer
 
 [`src/lib/ai`](../src/lib/ai) — one facade for text (`generateText`,

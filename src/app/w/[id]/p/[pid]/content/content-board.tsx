@@ -424,6 +424,13 @@ function Inspector({ tenantId, projectId, item, pillars, dontWords, showTemplate
   // Found in code, as you type: a placeholder must never be approved by accident.
   const livePlaceholders = findPlaceholders(`${hook}\n${body}\n${cta}`);
   const [confirmApprove, setConfirmApprove] = useState(false);
+  /**
+   * Claims the ship gate would not let past (T10). Read off the piece, not
+   * kept here: approving revalidates the page, so a reason held in this
+   * component would be gone by the time the person read it.
+   */
+  const [cleared, setCleared] = useState(false);
+  const held = cleared ? [] : item.held;
   const [copied, setCopied] = useState(false);
   const copyText = async () => {
     try {
@@ -467,6 +474,16 @@ function Inspector({ tenantId, projectId, item, pillars, dontWords, showTemplate
           setBusy(null);
           return;
         }
+        // Held by the facts check (T10): the piece is not approved, and the
+        // claims are named rather than being reported as a save that failed.
+        if (out && "held" in out) {
+          toast(out.why, "danger");
+          setCleared(false);
+          setBusy(null);
+          router.refresh();
+          return;
+        }
+        setCleared(true);
         const learned = out;
         // Say what the voice took from it, so learning is never silent.
         toast(
@@ -560,6 +577,23 @@ function Inspector({ tenantId, projectId, item, pillars, dontWords, showTemplate
               <p className="text-xs text-ink-muted line-clamp-3 whitespace-pre-wrap mt-0.5">{g.body}</p>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Held by the facts check, above the actions where the Approve button
+          is: the reason a button did nothing belongs next to the button. The
+          piece is not refused forever -- it says what to back up or cut. */}
+      {held.length > 0 && (
+        <div className="shrink-0 border-t border-hairline px-3 py-2.5">
+          <p className="text-[11px] uppercase tracking-wider text-accent font-medium">Not shipped — check the facts</p>
+          <ul className="mt-1.5 space-y-1.5">
+            {held.map((c, i) => (
+              <li key={i} className="text-xs text-ink-muted">
+                {c.excerpt && <span className="block text-ink line-clamp-2">&ldquo;{c.excerpt}&rdquo;</span>}
+                {c.message}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

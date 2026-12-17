@@ -58,7 +58,21 @@ export interface ContentItemView {
   violations: string[];
   /** "[placeholder]"s still in the hook, body or call to action (lib/content/formats). */
   placeholders: string[];
+  /**
+   * Why this piece has not shipped, when the facts gate held it
+   * (lib/pipeline/ship). Read from the piece, so it is still there after a
+   * refresh and for whoever opens it next.
+   */
+  held: { excerpt: string; message: string }[];
   history: ContentVariant[];
+}
+
+/** The claims the ship gate named, off the piece's own pipeline record. */
+function heldClaims(pipeline: unknown): { excerpt: string; message: string }[] {
+  if (!Array.isArray(pipeline)) return [];
+  const ship = pipeline.find((s) => s && typeof s === "object" && (s as { stage?: string }).stage === "ship");
+  const held = ship as { stopped?: boolean; claims?: { excerpt: string; message: string }[] } | undefined;
+  return held?.stopped ? held.claims ?? [] : [];
 }
 
 export async function listContent(scope: ProjectScope): Promise<ContentItemView[]> {
@@ -98,6 +112,7 @@ export async function listContent(scope: ProjectScope): Promise<ContentItemView[
         updatedAt: new Date(r.updated_at ?? r.created_at).toISOString(),
         violations: findViolations(text, ctx.guardrails.dontWords),
         placeholders: findPlaceholders(text),
+        held: heldClaims(r.pipeline),
         history: gens
           .filter((g) => g.content_item_id === r.id)
           .map((g) => ({
@@ -115,7 +130,7 @@ export async function listContent(scope: ProjectScope): Promise<ContentItemView[
   });
 }
 
-type DraftInput = {
+export type DraftInput = {
   format: string;
   topic?: string;
   pillarId?: string | null;
@@ -123,6 +138,13 @@ type DraftInput = {
   ideaId?: string | null;
   /** The angle chosen at Ideate, when this draft is the piece the project is about. */
   angle?: string | null;
+  /**
+   * The System Brain recipe this piece is written under, when the pipeline's
+   * select stage found one that fits (lib/pipeline/select). It reaches the
+   * prompt by being loaded, not by being mentioned: the loader pulls the
+   * recipe and the drills it names (lib/brain/load).
+   */
+  recipe?: string | null;
 };
 
 /** A workspace pillar's name, or null when the id is not one of this workspace's (RLS decides). */
@@ -148,7 +170,9 @@ async function prepareDraft(scope: ProjectScope, input: DraftInput) {
   // The platform's rules and the person's own block for it (build step 2).
   // The method for this run comes with the context, from the one builder
   // (INV-2). A reply loads none of it, which is what load-order.md says.
-  const context = await loadBrandContext(scope, "en", fmt.platform, fmt.reply ? "reply" : "write", { brain: { format: fmt.key } });
+  const context = await loadBrandContext(scope, "en", fmt.platform, fmt.reply ? "reply" : "write", {
+    brain: { format: fmt.key, recipe: input.recipe },
+  });
   const template = await resolveTemplate(scope, fmt.templateKey);
   const topic = topicLine(input.topic);
   // An id that is not this workspace's pillar is dropped here, quietly: the
@@ -188,12 +212,15 @@ async function saveDraft(
   return withTenantSession(scope, async (c) => {
     const id = (
       await c.query<{ id: string }>(
+        // The recipe is stamped here beside the prompt version, for the same
+        // reason: a year from now "what method wrote this" should be a query,
+        // not an archaeology project.
         `INSERT INTO content_items
            (tenant_id, project_id, channel, format, topic, hook, body, cta, pillar_id, status,
-            prompt_version, prompt_template_id, created_by)
-         VALUES ($1,$12,$2,$3,$4,$5,$6,$7,(SELECT id FROM pillars WHERE id = $8::uuid AND project_id IS NULL),'draft',$9,$10,$11) RETURNING id`,
+            prompt_version, prompt_template_id, created_by, recipe)
+         VALUES ($1,$12,$2,$3,$4,$5,$6,$7,(SELECT id FROM pillars WHERE id = $8::uuid AND project_id IS NULL),'draft',$9,$10,$11,$13) RETURNING id`,
         [scope.tenantId, p.fmt.channel, p.fmt.key, p.topic || null, first.hook, first.body, first.cta,
-         p.pillarId, p.template.version, p.template.id, scope.userId, scope.projectId],
+         p.pillarId, p.template.version, p.template.id, scope.userId, scope.projectId, input.recipe ?? null],
       )
     ).rows[0].id;
     for (const [i, d] of drafts.entries()) {
@@ -333,7 +360,11 @@ export async function regenerateWithSteer(scope: ProjectScope, itemId: string, s
   const fmt = formatByKey(item.format);
   // The method for this run comes with the context, from the one builder
   // (INV-2). A reply loads none of it, which is what load-order.md says.
-  const context = await loadBrandContext(scope, "en", fmt.platform, fmt.reply ? "reply" : "write", { brain: { format: fmt.key } });
+  // Written again under the recipe it was written under the first time: a
+  // steer is a change of direction within a method, not a change of method.
+  const context = await loadBrandContext(scope, "en", fmt.platform, fmt.reply ? "reply" : "write", {
+    brain: { format: fmt.key, recipe: item.recipe ?? null },
+  });
   const template = await resolveTemplate(scope, fmt.templateKey);
   const [pillar, angle] = await Promise.all([pillarName(scope, item.pillar_id), projectAngle(scope)]);
   const ask = steer.replace(/\s+/g, " ").trim().slice(0, 300);

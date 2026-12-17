@@ -31,12 +31,21 @@ import { getSession } from "@/lib/auth";
 import { resolveScope } from "@/lib/auth/scope";
 import { getProject, unlockStage, type ProjectRow, type ProjectScope } from "@/lib/data/projects";
 import { streamContent, TOPIC_MAX } from "@/lib/data/content";
+import { selectRecipe } from "@/lib/pipeline/select";
+import { recordStages } from "@/lib/pipeline/run";
 import { checkProject } from "@/lib/data/check";
 import { userMessage } from "@/lib/ai/errors";
+import { reportError } from "@/lib/observability/report";
 import { FORMATS } from "@/lib/content/formats";
 import { uuidOrNull } from "@/lib/content/ids";
 
 export const dynamic = "force-dynamic";
+
+/** "08-playbooks/linkedin-point-of-view-post.md" -> "a point of view post". */
+function recipeName(path: string): string {
+  const base = path.split("/").pop()?.replace(/\.md$/, "") ?? path;
+  return base.replace(/^linkedin-/, "").replace(/-/g, " ");
+}
 
 export async function POST(req: Request, ctx: RouteContext<"/w/[id]/p/[pid]/content/stream">) {
   const { id, pid } = await ctx.params;
@@ -61,7 +70,12 @@ export async function POST(req: Request, ctx: RouteContext<"/w/[id]/p/[pid]/cont
   // here rather than taken from the browser.
   const topicIn = String(body.topic ?? "");
   const topicCut = topicIn.length > TOPIC_MAX;
-  const input = { format, topic: topicIn.slice(0, TOPIC_MAX), pillarId: uuidOrNull(body.pillarId), angle: project.angle };
+  // Stage one of the pipeline (T10), before a word is streamed: which of his
+  // recipes fits. A streamed draft is the same five stages as any other, so
+  // it picks and loads a recipe like any other.
+  const topicText = topicIn.slice(0, TOPIC_MAX);
+  const chosen = await selectRecipe(scope, { format, topic: topicText });
+  const input = { format, topic: topicText, pillarId: uuidOrNull(body.pillarId), angle: project.angle, recipe: chosen.recipe };
 
   const enc = new TextEncoder();
   let finished: () => void = () => {};
@@ -81,17 +95,33 @@ export async function POST(req: Request, ctx: RouteContext<"/w/[id]/p/[pid]/cont
       };
       try {
         if (topicCut) send({ t: "notice", message: `The topic is longer than ${TOPIC_MAX} characters, so the draft uses only the first ${TOPIC_MAX}.` });
+        // Choosing the recipe happens before a word is streamed, so say what
+        // is going on rather than leaving the canvas blank while it decides.
+        send({ t: "notice", message: chosen.recipe ? `Writing it as ${recipeName(chosen.recipe)}. ${chosen.why}` : chosen.why });
         for await (const ev of streamContent(scope, input)) {
           if (ev.type === "delta") send({ t: "d", v: ev.text });
           else if (ev.type === "replace") send({ t: "r", v: ev.text });
           else {
             await unlockStage(scope, "content").catch(() => undefined);
             await checkProject(scope).catch(() => undefined);
+            // The stages that ran. The judge is deliberately not among them:
+            // it has not run yet, and recording it here would make the ship
+            // gate read a check that never happened.
+            await recordStages(scope, ev.id, [
+              { stage: "select", note: chosen.recipe ? `${chosen.recipe} — ${chosen.why}` : `No recipe: ${chosen.why}` },
+              { stage: "load", note: chosen.recipe ? "Brand context and the recipe's method" : "Brand context and the format card" },
+              { stage: "draft", note: "Written, streamed" },
+            // Reported, not swallowed: a record that fails silently is
+            // exactly the hole the record exists to close.
+            ], chosen.recipe).catch((e) => reportError(e, { source: "route", route: "/w/[id]/p/[pid]/content/stream", tenantId: scope.tenantId, extra: { stage: "pipeline.record", contentItemId: ev.id } }));
             try { revalidatePath(`/w/${id}/p/${pid}`, "layout"); } catch { /* no request scope */ }
             send({ t: "saved", id: ev.id });
           }
         }
       } catch (e) {
+        // The person is told in words; the server keeps the real one. Before
+        // this, a draft that failed left a 200 in the log and nothing else.
+        reportError(e, { source: "route", route: "/w/[id]/p/[pid]/content/stream", tenantId: scope.tenantId, extra: { stage: "stream" } });
         send({ t: "error", message: userMessage(e) });
       } finally {
         finished();

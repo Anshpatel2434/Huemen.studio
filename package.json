@@ -23,7 +23,9 @@
     "smoke:render": "tsx --tsconfig tsconfig.smoke.json src/ai-smoke/render.ts",
     "brain:import": "tsx --tsconfig tsconfig.smoke.json scripts/brain-import.ts",
     "brain:load": "tsx --tsconfig tsconfig.smoke.json scripts/brain-load.ts",
-    "brain:block": "tsx --tsconfig tsconfig.smoke.json scripts/brain-block.ts"
+    "brain:block": "tsx --tsconfig tsconfig.smoke.json scripts/brain-block.ts",
+    "pipeline:select": "tsx --tsconfig tsconfig.smoke.json scripts/pipeline-select.ts",
+    "pipeline:ship": "tsx --tsconfig tsconfig.smoke.json scripts/pipeline-ship.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",

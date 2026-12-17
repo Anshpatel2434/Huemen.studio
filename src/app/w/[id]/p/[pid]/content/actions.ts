@@ -13,6 +13,8 @@ import { judgeText, rewriteTextStamped, checkContentItem, checkProject } from "@
 import type { LineFinding } from "@/lib/ai/tasks";
 import { applyFinding, blockedRewriteMessage, UnsupportedRewriteError } from "@/lib/voice/judge";
 import { loadPackForWorkspace } from "@/lib/data/voice-pack";
+import { shipPiece } from "@/lib/pipeline/ship";
+import { writePiece } from "@/lib/pipeline/run";
 import { recordEdit } from "@/lib/data/training";
 import { coWrite, ownDraft } from "@/lib/data/create";
 import { userMessage } from "@/lib/ai/errors";
@@ -67,11 +69,20 @@ async function learnFromEdit(scope: ProjectScope, itemId: string, save: () => Pr
   }
 }
 
-/** Generate 2 variants from the brief; returns the new content_item id. */
+/**
+ * Generate 2 variants from the brief; returns the new content_item id.
+ *
+ * Through the pipeline (T10), so the recipe is chosen and loaded rather than
+ * the draft being written from the format card alone, and the judge stage
+ * runs before anyone sees it.
+ */
 export async function draftAction(tenantId: string, projectId: string, input: { format: string; topic: string; pillarId: string | null }) {
   const scope = await actionProjectScope(tenantId, projectId);
   // The angle is read here, from the piece as it was set up at Ideate, not sent by the browser.
-  const id = await generateContent(scope, { ...input, angle: await angleOf(scope) });
+  const run = await writePiece(scope, { ...input, angle: await angleOf(scope) });
+  // A stage that stopped says why, rather than handing back an id that is not there.
+  if (!run.itemId) throw new Error(run.stages.find((st) => st.stopped)?.note ?? "The draft could not be written.");
+  const id = run.itemId;
   await unlockStage(scope, "content").catch(() => undefined); // only moves on from Pillars
   await settle(scope, tenantId, projectId);
   return id;
@@ -110,13 +121,30 @@ export async function saveContentAction(
   itemId: string,
   patch: { hook: string; body: string; cta: string; pillarId: string | null; status: "draft" | "edited" | "approved" },
   base?: { hook: string; body: string; cta: string } | null,
-): Promise<{ learned: boolean; why: string; remeasured: boolean } | { conflict: string } | null> {
+): Promise<
+  | { learned: boolean; why: string; remeasured: boolean }
+  | { conflict: string }
+  | { held: { excerpt: string; message: string }[]; why: string }
+  | null
+> {
   const scope = await actionProjectScope(tenantId, projectId);
+  // Approving is shipping, and shipping goes through the gate (T10): the
+  // facts are checked before the piece carries their name. So the words are
+  // saved first as an edit, and the status is the ship stage's to grant --
+  // otherwise this would be the one door into "approved" with no check on it.
+  const shipping = patch.status === "approved";
   try {
-    await learnFromEdit(scope, itemId, () => updateContent(scope, itemId, patch, base));
+    await learnFromEdit(scope, itemId, () => updateContent(scope, itemId, shipping ? { ...patch, status: "edited" } : patch, base));
   } catch (e) {
     if (e instanceof ContentConflictError) return { conflict: e.message };
     throw e;
+  }
+  if (shipping) {
+    const out = await shipPiece(scope, itemId);
+    if (!out.shipped) {
+      await settle(scope, tenantId, projectId);
+      return { held: out.claims, why: out.why };
+    }
   }
   // Approval is where the voice learns: the owner's own words teach it, the
   // model's words don't (lib/voice/learn). Best effort, like edit learning.

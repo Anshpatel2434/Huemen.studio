@@ -20,6 +20,13 @@ import { z } from "zod";
 import { ANTI_AI_PHRASES } from "@/lib/voice/platforms";
 import type { TaskRule } from "./prompt";
 
+const RecipeChoiceSchema = z.object({
+  /** The chosen recipe's path, or "" when none fits. */
+  recipe: z.string(),
+  why: z.string(),
+});
+export type RecipeChoice = z.infer<typeof RecipeChoiceSchema>;
+
 export interface TaskDef<T> {
   key: string;
   schema: z.ZodType<T>;
@@ -903,12 +910,50 @@ export const pictureTextCheck: TaskDef<PictureTextCheckResult> = {
   },
 };
 
+/**
+ * Which recipe to use, out of the ones the System Brain holds.
+ *
+ * His brain calls this a selector, and it is a judgement, not a lookup: a
+ * recipe's "Use when" reads *"The person asks for a post and has, or can be
+ * asked for, a real moment that set the thought off"*. Nothing matches that
+ * with a regular expression. So the candidates are put to the model with
+ * their own conditions, and it picks or says none fits.
+ *
+ * Saying none fits is a real answer, not a failure. Three of his six recipes
+ * refuse outright in their "Don't use when" -- no story on file, no position,
+ * a list gathered in bulk -- and a selector that always returns something
+ * would launder those refusals into a piece nobody should publish.
+ */
+export const recipeSelector: TaskDef<RecipeChoice> = {
+  key: "recipe_selector",
+  schema: RecipeChoiceSchema,
+  template:
+    "You choose which of a person's own writing recipes fits the job in front of you. Each recipe states when it is for and when it is not. You pick the one whose conditions the job actually meets, or you say none does. You never stretch a recipe to fit.",
+  contract: [
+    "You are given the job and the candidate recipes, each with its path, what it is for, when to use it and when not to.",
+    "Return:",
+    "- recipe: the path of the one that fits, copied character for character from the candidates. Empty string if none fits.",
+    "- why: one sentence naming the condition in that recipe's own 'Use when' that this job meets. If none fits, name what the job is missing that the closest recipe needs.",
+    "A recipe whose 'Don't use when' the job meets is never the answer, even if its 'Use when' also matches. The refusal wins.",
+    "Choose on the conditions as written, not on which recipe is most common or sounds closest to the topic.",
+  ].join("\n"),
+  verbatim: ["recipe"],
+  mock(input) {
+    // The stand-in takes the first candidate it is offered, so an offline run
+    // exercises the path that has a recipe rather than the one that has none.
+    const first = block(input, "Candidates").split("\n").map((l) => l.trim()).find((l) => l.startsWith("- "));
+    const path = first ? (first.slice(2).split(" ")[0] ?? "") : "";
+    return { recipe: path, why: path ? "First candidate (stand-in)." : "No candidates were offered." };
+  },
+};
+
 export const TASKS = {
   [siteProfile.key]: siteProfile,
   [topicProposals.key]: topicProposals,
   [calendarPlan.key]: calendarPlan,
   [rewritePart.key]: rewritePart,
   [voiceJudge.key]: voiceJudge,
+  [recipeSelector.key]: recipeSelector,
   [rewriteInVoice.key]: rewriteInVoice,
   [coWriteOutline.key]: coWriteOutline,
   [extractAnswers.key]: extractAnswers,

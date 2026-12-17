@@ -137,7 +137,9 @@ describe("who loads the method", () => {
     // Fetching forty thousand characters of craft to print a score on a page
     // is waste, so the brain is opt-in rather than always-on.
     const content = readFileSync("src/lib/data/content.ts", "utf8");
-    expect(content).toMatch(/"write", \{ brain: \{ format: fmt\.key \} \}/);
+    // Both generation paths ask for the method, and both name the recipe the
+    // pipeline chose, so the selection is loaded rather than merely recorded.
+    expect(content).toMatch(/brain: \{ format: fmt\.key, recipe: input\.recipe \}/);
     expect(content).toMatch(/"rewrite", \{ brain: \{ format: fmt\.key \} \}/);
     const loader = readFileSync("src/lib/context/context-loader.ts", "utf8");
     expect(loader).toMatch(/opts\.brain\s*\?\s*await loadBrain/);
