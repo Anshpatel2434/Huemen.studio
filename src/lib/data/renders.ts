@@ -15,7 +15,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { withTenantSession } from "@/db/session";
-import { storage, tenantKey } from "@/lib/storage";
+import { appSignedUrl, storage, tenantKey } from "@/lib/storage";
 import { logGeneration } from "@/lib/ai";
 import { renderArtboard, NoBrowser, browserPath } from "@/lib/visual/render";
 import type { ArtboardKind } from "@/lib/visual/design";
@@ -26,6 +26,13 @@ export const ASSET_KIND: Record<ArtboardKind, string> = {
   post: "single",
   quote: "quote_card",
   carousel: "carousel_frame",
+};
+
+/** The artboard each stored row is, the other way round. */
+export const ARTBOARD_OF: Record<string, ArtboardKind | undefined> = {
+  single: "post",
+  quote_card: "quote",
+  carousel_frame: "carousel",
 };
 
 export class RenderRefused extends Error {}
@@ -107,6 +114,38 @@ export async function renderVisual(
   } catch (e) {
     return fail(e);
   }
+}
+
+export interface RenderedFile {
+  contentItemId: string;
+  artboard: ArtboardKind;
+  width: number;
+  height: number;
+  url: string;
+}
+
+/**
+ * The files that have been kept, with a link to each.
+ *
+ * The link is signed and short-lived, and the key it points at is tenant-
+ * prefixed, so it unlocks one file in one workspace and only for a while.
+ */
+export async function renderedFiles(scope: ProjectScope): Promise<RenderedFile[]> {
+  const rows = await withTenantSession(scope, async (c) =>
+    (await c.query<{ content_item_id: string; kind: string; width: number; height: number; storage_key: string }>(
+      `SELECT content_item_id, kind, width, height, storage_key FROM image_assets
+        WHERE project_id = $1 AND kind <> 'picture' AND storage_key IS NOT NULL
+        ORDER BY content_item_id, kind`,
+      [scope.projectId],
+    )).rows,
+  );
+  const out: RenderedFile[] = [];
+  for (const r of rows) {
+    const artboard = ARTBOARD_OF[r.kind];
+    if (!artboard) continue;
+    out.push({ contentItemId: r.content_item_id, artboard, width: r.width, height: r.height, url: appSignedUrl(r.storage_key, 8 * 60 * 60) });
+  }
+  return out;
 }
 
 /** Whether this server can render at all, for a UI that would rather say so than fail one at a time. */

@@ -11,13 +11,14 @@
  */
 import "server-only";
 import { listPillars, generateCalendar } from "@/lib/data/planning";
+import { listVisuals } from "@/lib/data/pipeline";
 import { startPiece } from "@/lib/data/create";
-import { generateContent } from "@/lib/data/content";
+import { generateContent, listContent } from "@/lib/data/content";
 import { checkProject } from "@/lib/data/check";
 import { unlockStage } from "@/lib/data/projects";
 import { getProject, type ProjectScope } from "@/lib/data/projects";
 import { currentPictureId, cutOutPicture, drawPicture, madeSince, PictureError, resizePicture, type PictureRun } from "@/lib/data/pictures";
-import { renderVisual } from "@/lib/data/renders";
+import { ARTBOARD_OF, canRender, renderVisual } from "@/lib/data/renders";
 import { userMessage } from "@/lib/ai/errors";
 import { applyPictureComment, CommentError, failWaitingComments, finishComment } from "@/lib/data/visual-comments";
 import { ARTBOARDS, type ArtboardKind } from "@/lib/visual/design";
@@ -45,26 +46,70 @@ export interface PillarDraftsProgress {
 }
 
 /** One drafted piece per pillar, each its own project (the client's rule: one output per project). */
+export interface RenderItem {
+  contentItemId: string;
+  artboard: ArtboardKind;
+  name: string;
+  done: boolean;
+  error: string | null;
+}
+
+export interface VisualRenderProgress {
+  items: RenderItem[];
+}
+
+/** A render takes seconds, not minutes, but a lease must not expire mid-photograph. */
+const ROOM_FOR_ONE_RENDER_MS = 60_000;
+
 /**
- * Render one visual to a file, with nobody watching.
+ * Render a project's visuals to files, with nobody watching.
  *
- * Idempotent on purpose: a lease that ran out after the file was written must
- * not render a second time. The file is derived from the design, so a repeat
- * is wasteful rather than wrong — but a render costs seconds of a browser, and
- * a queue that repeats them under load is a queue that falls behind.
+ * The set is worked out once and saved, then crossed off one at a time, so a
+ * lease that runs out resumes where it stopped rather than starting again —
+ * and so the page can say which ones are done while it runs.
+ *
+ * One visual that will not render does not sink the rest. Its reason is kept
+ * against that item and the job carries on, because a person who asked for
+ * nine files is better served by eight and a clear note than by nothing.
  */
-const visualRender: JobHandler = async ({ scope, payload, progress, save }) => {
-  if (typeof progress.assetId === "string") return { done: true, result: { assetId: progress.assetId } };
+const visualRender: JobHandler = async ({ scope, payload, progress, save, deadline }) => {
   const ps = await projectOf(scope, payload);
-  const out = await renderVisual(ps, {
-    contentItemId: String(payload.contentItemId ?? ""),
-    artboard: artboardOf(payload.artboard),
-    width: typeof payload.width === "number" ? payload.width : undefined,
-    height: typeof payload.height === "number" ? payload.height : undefined,
-    frame: typeof payload.frame === "number" ? payload.frame : undefined,
-  });
-  await save({ assetId: out.assetId });
-  return { done: true, result: out };
+  if (!canRender()) throw new JobStop("This server has no browser to render with, so the files can't be made here.");
+
+  let items = (progress as Partial<VisualRenderProgress>).items;
+  if (!items) {
+    const wanted = Array.isArray(payload.contentItemIds) ? (payload.contentItemIds as string[]) : null;
+    const [visuals, content] = await Promise.all([listVisuals(ps), listContent(ps)]);
+    const name = new Map(content.map((c) => [c.id, c.hook || "Untitled"]));
+    const found: RenderItem[] = [];
+    for (const v of visuals) {
+      if (wanted && !wanted.includes(v.contentItemId)) continue;
+      const artboard = ARTBOARD_OF[v.kind];
+      if (!artboard) continue;
+      found.push({ contentItemId: v.contentItemId, artboard, name: name.get(v.contentItemId) ?? "Untitled", done: false, error: null });
+    }
+    items = found;
+    if (items.length === 0) throw new JobStop("There are no visuals to render yet.");
+    await save({ items });
+  }
+
+  let didOne = false;
+  for (const item of items) {
+    if (item.done) continue;
+    if (didOne && Date.now() > deadline - ROOM_FOR_ONE_RENDER_MS) return { done: false };
+    try {
+      await renderVisual(ps, { contentItemId: item.contentItemId, artboard: item.artboard });
+      item.error = null;
+    } catch (e) {
+      item.error = userMessage(e);
+    }
+    item.done = true;
+    didOne = true;
+    await save({ items });
+  }
+
+  const made = items.filter((i) => !i.error);
+  return { done: true, result: { rendered: made.length, of: items.length, failed: items.length - made.length } };
 };
 
 const pillarDrafts: JobHandler = async ({ scope, payload, progress, save, deadline }) => {

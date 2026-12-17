@@ -200,3 +200,43 @@ describe("keeping the file", () => {
     expect(src).toMatch(/Number\.isFinite\(v\) && v > 0/);
   });
 });
+
+describe("the render job", () => {
+  const H = "src/lib/jobs/handlers.ts";
+
+  it("is in the registry beside the other visual work", () => {
+    expect(readFileSync(H, "utf8")).toMatch(/visual_render: visualRender/);
+  });
+
+  it("crosses the set off one at a time so a lost lease resumes", () => {
+    const src = readFileSync(H, "utf8");
+    const job = src.slice(src.indexOf("const visualRender"), src.indexOf("const pillarDrafts"));
+    // The set is worked out once and saved, then each item is saved as it lands.
+    expect(job).toMatch(/let items = \(progress as Partial<VisualRenderProgress>\)\.items/);
+    expect(job).toMatch(/if \(item\.done\) continue/);
+    expect(job).toMatch(/await save\(\{ items \}\)/);
+    expect(job).toMatch(/return \{ done: false \}/);
+  });
+
+  it("does not let one bad visual sink the rest", () => {
+    const src = readFileSync(H, "utf8");
+    const job = src.slice(src.indexOf("const visualRender"), src.indexOf("const pillarDrafts"));
+    // Eight files and a clear note beat nothing at all.
+    expect(job).toMatch(/catch \(e\) \{\s*item\.error = userMessage\(e\)/);
+    expect(job).toMatch(/failed: items\.length - made\.length/);
+  });
+
+  it("says once that the server cannot render, rather than failing nine times", () => {
+    const src = readFileSync(H, "utf8");
+    const job = src.slice(src.indexOf("const visualRender"), src.indexOf("const pillarDrafts"));
+    expect(job).toMatch(/if \(!canRender\(\)\) throw new JobStop/);
+    expect(readFileSync("src/app/w/[id]/p/[pid]/export/actions.ts", "utf8")).toMatch(/if \(!canRender\(\)\) return \{ ok: false/);
+  });
+
+  it("offers the kept files on links that expire and cannot be walked sideways", () => {
+    const src = readFileSync("src/lib/data/renders.ts", "utf8");
+    expect(src).toMatch(/appSignedUrl\(r\.storage_key, 8 \* 60 \* 60\)/);
+    // Scoped to the project, so another workspace's rows are never listed.
+    expect(src).toMatch(/WHERE project_id = \$1/);
+  });
+});

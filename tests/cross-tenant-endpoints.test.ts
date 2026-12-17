@@ -66,6 +66,7 @@ import * as content from "@/app/w/[id]/p/[pid]/content/actions";
 import * as ideate from "@/app/w/[id]/p/[pid]/ideate/actions";
 import * as pipeline from "@/app/w/[id]/p/[pid]/pipeline-actions";
 import * as pictures from "@/app/w/[id]/p/[pid]/visual/picture-actions";
+import * as exportActions from "@/app/w/[id]/p/[pid]/export/actions";
 import * as plan from "@/app/w/[id]/plan/actions";
 import * as jobs from "@/app/w/[id]/jobs/actions";
 import * as jobRoute from "@/app/w/[id]/jobs/[jobId]/route";
@@ -382,6 +383,17 @@ const P = (t: Target, rest = "") => `/w/${t.tenantId}/p/${t.projectId}${rest}`;
     ok: (o, c) => { returns(isOk)(o); expect(c).toContain("jobs"); },
   });
   on(f, pictures, "setPictureAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId, "post", null), { fresh: freshVisual, ok: returns(isOk) });
+
+  on("src/app/w/[id]/p/[pid]/export/actions.ts", exportActions, "renderImagesAction", (fn, t) => fn(t.tenantId, t.projectId), {
+    // The positive control allows either answer: a machine with no browser
+    // refuses honestly, and that is not a tenant leak. What is being tested
+    // here is that B aimed at A is refused either way.
+    ok: (o) => {
+      expect(o.kind, describeOutcome(o)).toBe("value");
+      const v = (o as { value: { ok: boolean; error?: string } }).value;
+      if (!v.ok) expect(v.error, "the only acceptable refusal is having no browser").toMatch(/no browser to render with/);
+    },
+  });
   on(f, pictures, "addCommentAction", (fn, t) => fn(t.tenantId, t.projectId, { visualId: t.visualId, target: "headline", box: { x: 0.1, y: 0.1, w: 0.5, h: 0.3 }, note: "shorter" }), {
     fresh: freshVisual,
     ok: (o, c) => { returns(isOk)(o); expect(c).toContain("visual_comments"); },

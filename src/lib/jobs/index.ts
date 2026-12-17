@@ -99,13 +99,14 @@ export async function getJob(scope: SessionScope, id: string): Promise<JobView |
  * The latest job of a kind for this workspace, if it is still worth showing:
  * waiting, running, stopped, or finished in the last ten minutes.
  */
-export async function latestJob(scope: SessionScope, kind: JobKind): Promise<JobView | null> {
+export async function latestJob(scope: SessionScope, kind: JobKind, projectId?: string): Promise<JobView | null> {
   const row = await withTenantSession(scope, async (c) =>
     (await c.query<JobRecord>(
       `SELECT * FROM jobs WHERE kind = $1
          AND (status <> 'succeeded' OR finished_at > now() - interval '10 minutes')
+         AND ($2::text IS NULL OR payload->>'projectId' = $2)
        ORDER BY created_at DESC LIMIT 1`,
-      [kind],
+      [kind, projectId ?? null],
     )).rows[0],
   );
   return row ? view(row) : null;

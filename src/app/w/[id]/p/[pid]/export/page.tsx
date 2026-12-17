@@ -9,19 +9,30 @@ import { brandHealth } from "@/lib/data/insights";
 import { DocPage } from "@/components/doc-page";
 import { btnClass } from "@/components/btn";
 import { formatByKey, formatUsesCarousel } from "@/lib/content/formats";
+import { renderedFiles } from "@/lib/data/renders";
+import { latestJob } from "@/lib/jobs";
+import { RenderImages } from "./render-images";
 
 export const metadata = { title: "Export" };
+
+/** What each kept file is called where it is offered. */
+const ARTBOARD_LABEL: Record<string, string> = { post: "Post image", quote: "Quote card", carousel: "Carousel frame" };
 
 export default async function ExportPage({ params }: PageProps<"/w/[id]/p/[pid]/export">) {
   const { id, pid } = await params;
   const { scope, project } = await projectScope(id, pid);
-  const [ctx, content, pillars, visuals] = await Promise.all([loadBrandContext(scope), listContent(scope), listPillars(scope), listVisuals(scope)]);
+  const [ctx, content, pillars, visuals, files, renderJob] = await Promise.all([
+    loadBrandContext(scope), listContent(scope), listPillars(scope), listVisuals(scope),
+    renderedFiles(scope), latestJob(scope, "visual_render", pid),
+  ]);
+  // The files already made, by piece, so a row can offer them rather than
+  // only point at the Visual page.
+  const made = new Map<string, typeof files>();
+  for (const f of files) made.set(f.contentItemId, [...(made.get(f.contentItemId) ?? []), f]);
   const { checks, score } = brandHealth(ctx, content, pillars);
   const open = checks.filter((c) => !c.ok).length;
   const approved = content.filter((c) => c.status === "approved");
   // The pieces with a visual set, and which of its images exist for the format.
-  // Images are drawn in the browser (no server route makes them), so the
-  // Images section links to the Visual page, where each one downloads.
   const images = content.flatMap((c) => {
     const kinds = new Set(visuals.filter((v) => v.contentItemId === c.id).map((v) => v.kind));
     const names: string[] = [];
@@ -95,15 +106,29 @@ export default async function ExportPage({ params }: PageProps<"/w/[id]/p/[pid]/
               <p className="px-5 py-4 text-sm text-ink-muted">No visuals yet. <Link href={`/w/${id}/p/${pid}/content`} className="underline">Generate them from Content</Link>.</p>
             ) : (
               <>
-                <p className="px-5 pt-1 text-xs text-ink-muted">Each image is drawn in your browser at its channel size. Download it from the Visual page: a PNG for the post image and quote card, a zip for the carousel frames.</p>
-                <div className="mt-3 divide-y divide-[var(--hairline)]">
-                  {images.map(({ c, names }) => (
-                    <Link key={c.id} href={`/w/${id}/p/${pid}/visual?item=${c.id}`} className="flex items-center gap-3 px-5 h-12 hover:bg-panel text-sm">
-                      <FileDown size={15} className="text-ink-faint shrink-0" aria-hidden="true" />
-                      <span className="flex-1 truncate">{c.hook || "Untitled"}</span>
-                      <span className="text-xs text-ink-faint text-right truncate max-w-[45%]">{names.join(", ")}</span>
-                    </Link>
-                  ))}
+                <p className="px-5 pt-1 text-xs text-ink-muted">Open one on the Visual page and it downloads straight from your browser. Make them here instead and the whole set is rendered and kept, so the files are ready without opening each one.</p>
+                <RenderImages tenantId={id} projectId={pid} job={renderJob} count={images.length} />
+                <div className="divide-y divide-[var(--hairline)] border-t border-hairline">
+                  {images.map(({ c, names }) => {
+                    const kept = made.get(c.id) ?? [];
+                    return (
+                      <div key={c.id} className="flex items-center gap-3 px-5 min-h-12 py-2 text-sm">
+                        <FileDown size={15} className="text-ink-faint shrink-0" aria-hidden="true" />
+                        <Link href={`/w/${id}/p/${pid}/visual?item=${c.id}`} className="flex-1 truncate hover:underline">{c.hook || "Untitled"}</Link>
+                        {kept.length > 0 ? (
+                          <span className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-xs">
+                            {kept.map((f) => (
+                              <a key={f.artboard} href={f.url} download className="underline text-ink-muted hover:text-ink whitespace-nowrap">
+                                {ARTBOARD_LABEL[f.artboard]} <span className="text-ink-faint">{f.width}&times;{f.height}</span>
+                              </a>
+                            ))}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-ink-faint text-right truncate max-w-[45%]">{names.join(", ")}</span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </>
             )}
