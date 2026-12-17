@@ -1,0 +1,288 @@
+# Checking it by hand
+
+*Written 17 December. Everything below has been run; where a step needs a key,
+a paid service or a decision that is not ours, it says so instead of pretending.*
+
+This is for checking **what is built** on your own machine. It is not the
+Definition of Done, and it does not cover the tasks that have not started —
+those are listed at the end so the gap is visible rather than assumed.
+
+---
+
+## 0. Start it up
+
+Four commands, in order. The first needs Docker Desktop running.
+
+```powershell
+npm run db:up
+```
+```powershell
+npm run db:migrate
+```
+```powershell
+npm run db:seed
+```
+```powershell
+npm run dev
+```
+
+Then open `http://localhost:3000`, go to **/login**, and use the one-click
+buttons — locally `AUTH_DRIVER=dev` means no passwords and no email. Three
+seeded accounts:
+
+| Account | Role | Use it for |
+|---|---|---|
+| `admin@hueman.studio` | Owner/Admin | Workspaces, invites, prompt templates, usage |
+| `demo@client.test` | Client | A workspace with a brand, pillars and pieces already in it |
+| `fresh@client.test` | Client | An empty workspace: the onboarding walk |
+
+**Never test against the four real accounts.** Everything here is the local
+Docker database, which `npm run db:reset` throws away.
+
+**What costs money.** Text generation runs on Groq's free tier, so drafting is
+free. **Image generation (RunPod) is not** — any button that makes a picture
+spends real money. Those steps are marked **£** below and are yours to decide
+on, not mine.
+
+---
+
+## 1. The rename (T1)
+
+Click through the product and look for "Huemen". It should be gone from every
+surface: page titles, the wordmark top-left, emails, PDF and Markdown exports.
+
+```powershell
+git grep -in huemen -- ":!*.md" ":!docker-compose.yml"
+```
+
+**Expect:** only infrastructure names — the Docker container, the database
+role, the Vercel host. Those are the one open box on T1, deliberately: renaming
+a live database role is a migration, not a find-and-replace, and it is a
+decision to take rather than slip in.
+
+---
+
+## 2. The second font (T2)
+
+Open any workspace. The serif italic should appear **once per view, at the tail
+of a headline** — "Write the *next one.*" — and nowhere else. Not in body text,
+not on a button, not on a label.
+
+**Expect:** if you find two in one view, that is a bug. One is the rule.
+
+---
+
+## 3. The System Brain (T8)
+
+The brain is in Postgres, shared across tenants, read-only to them.
+
+```powershell
+npm run brain:load -- write linkedin_post 08-playbooks/linkedin-point-of-view-post.md
+```
+
+**Expect:** about 18 files and ~43,000 characters — the rule, the format card,
+the recipe, and the drills that recipe names. Not the whole craft shelf: the
+load order says read only what the job needs.
+
+Try a few more and watch the load change with the job:
+
+```powershell
+npm run brain:load -- check
+```
+```powershell
+npm run brain:load -- reply
+```
+
+**Expect:** `check` loads four files (no-fabrication plus the three judge
+files); `reply` loads one. If `reply` ever loads a recipe, the load order has
+been broken.
+
+Now see it reach the prompt:
+
+```powershell
+npm run brain:block -- 9349f662-2087-406f-a1c1-37ae8105e55d linkedin_post
+```
+
+**Expect:** `version 11`, and the block roughly five times bigger with the
+method than without. `## HOW THIS IS MADE` must appear **before** `## VOICE` —
+the load order puts method before voice, and the order is the point.
+
+---
+
+## 4. Request → piece (T10)
+
+### 4a. The pipeline, through the UI
+
+In `demo@client.test`'s workspace, go to **Content** and press **Draft**.
+Choose **LinkedIn post**, type a topic, draft it.
+
+**Expect:** before the first word appears, a line naming the recipe it chose.
+Then two versions streaming onto the canvas.
+
+Then check the run was recorded:
+
+```powershell
+docker exec huemen_db psql -U huemen -d huemen -c "select format, recipe, jsonb_pretty(pipeline) from content_items order by created_at desc limit 1;"
+```
+
+**Expect:** a `recipe` path and a `pipeline` array naming each stage it
+reached, with a one-line reason for the recipe. "Was this judged before it
+shipped?" is a column, not a guess.
+
+### 4b. The facts gate — the one worth doing twice
+
+Open any draft, click **Edit**, and paste a claim nothing supports into the
+body. Something like:
+
+> We cut deployment time by 73% for over 400 enterprise clients last year, and
+> Gartner named us the number one platform.
+
+Press **Approve**.
+
+**Expect:** it does **not** ship. A block appears above the button reading
+**NOT SHIPPED — CHECK THE FACTS**, quoting each claim. Check the database and
+the status is still `draft` or `edited`, never `approved`.
+
+Now remove the claim and press Approve again. **Expect:** it ships, status
+`approved`. There is no second door into `approved` — the save writes `edited`
+and only the gate grants it.
+
+### 4c. The four documents
+
+Press **Draft** and look at the format list.
+
+**Expect:** PDF guide, Proposal, Case study, Business document at the end, and
+when you pick one the button changes from "Draft 2 variants" to **"Draft it"** —
+a document comes one at a time.
+
+Draft a **Proposal** about any piece of work.
+
+**Expect:**
+- Sections in his order: why now, what we heard, the thinking, at a glance, the
+  work, what is not included, the fee, the path, why this person.
+- **`[REVIEW: fee]` where a price should be** — because this workspace has no
+  settled offer. It must never invent a number.
+- A warning above the editor: *"A placeholder is still in the copy."* Approving
+  is blocked until it is dealt with. That is his rule: an unsettled fee holds
+  the proposal.
+- On the canvas it draws as a **page** — title, hairline rule, sections — not
+  as a LinkedIn card with an avatar and a reaction bar.
+
+Then draft a **Case study**, and check its record:
+
+```powershell
+docker exec huemen_db psql -U huemen -d huemen -c "select pipeline->1->>'note' from content_items where format='case_study' order by created_at desc limit 1;"
+```
+
+**Expect:** *"Brand context only: his brain has no card for this format"*. That
+is true and deliberate — **he has no card for a case study or a business
+document**, so their shape is ours and the record says so rather than claiming
+a card it never loaded. **These two are the ones to put in front of Sahil.**
+
+### 4d. From the command line, if you prefer
+
+```powershell
+npm run pipeline:select -- 9349f662-2087-406f-a1c1-37ae8105e55d linkedin_post "what I noticed in a client meeting"
+```
+
+**Expect:** a recipe and the condition it met. Ask for a `bio` instead and
+expect **no recipe, with a reason** — he has not written one, and a selector
+that always returns something would launder his refusals.
+
+**One thing you will hit.** Groq's free tier allows 8,000 tokens a minute.
+Draft several pieces quickly and you will get a rate-limit failure. That is the
+tier, not the code — wait a minute. It is visible rather than silent because a
+failed draft now reports server-side; it used to leave a `200` and nothing else.
+
+---
+
+## 5. The renderer and exports (part of T4's block)
+
+In a workspace with visuals, go to **Export** and press **Make the files here**.
+
+**£ This spends money** if it generates images. Rendering existing visuals to
+files does not; generating new pictures does. Check what is already there
+first.
+
+**Expect:** a job with visible status, a file per visual, and a carousel
+producing one numbered file per slide. One bad visual keeps its reason against
+it and does not sink the rest.
+
+**Not settled:** where this runs on Vercel. Headless Chromium needs a bundled
+binary and the question is parked, by your call.
+
+---
+
+## 6. The two invariants — the ones that must never break
+
+```powershell
+npx vitest run tests/cross-tenant-endpoints.test.ts
+```
+
+**Expect:** 346 passing. These are the merge gate. Every endpoint is asked for
+another tenant's data and must fail to read it.
+
+```powershell
+npx vitest run tests/context-invariant.test.ts tests/brain-load.test.ts
+```
+
+**Expect:** green. No module may assemble its own context; everything goes
+through the one builder.
+
+Then everything:
+
+```powershell
+npm run test
+```
+
+**Expect: 1480 passing, 0 failing.** If anything is red, that is a real
+regression — the suite is fully green as of 17 December.
+
+```powershell
+npm run typecheck
+```
+```powershell
+npm run build
+```
+
+**Expect:** both clean. `npm run lint` shows 17 warnings and 0 errors; the
+warnings predate this work.
+
+---
+
+## 7. No keys in the repo
+
+```powershell
+npm run check:keys
+```
+
+**Expect:** clean. `sahil_gandhi_files/` and `huemen-handover/` must never be
+committed — the repository is public.
+
+---
+
+## What is NOT built, so you do not go looking
+
+Four of the thirteen tasks are done (**T1, T2, T12, T13**), plus **T10** in
+full and **T8** bar a conversation with Sahil. **T4 is part-done.** These have
+not started:
+
+| | Task | Why it is not done |
+|---|---|---|
+| **T3** | Declutter the dashboard and editor | Not started |
+| **T5** | Memory that persists | Not started |
+| **T6** | Infographics | Blocked on T7 |
+| **T7** | A trainable design system | Not started |
+| **T9** | Onboarding builds the whole core | Blocked on T7 and T8 |
+| **T11** | Operating rules as product rules | Not started |
+
+**T4's open half** is the real one to know about: the judge is still weighted
+toward structure rather than mechanics, `[NEEDS: …]` gap markers do not exist,
+the five questions are not shown to anyone, and the gate does not yet *stop* a
+piece that fails — it reports.
+
+**T8's last box is a conversation, not code:** re-share the brain modelling with
+Sahil for alignment before building further on it.
+
+Per the ground rules, anything not started by its week is **a scope
+conversation, not an overtime problem** — and the client hears it the same day.
