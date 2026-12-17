@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { JOB, JOBS, STAGES, STAGE_LABEL, reached, type StageRecord } from "@/lib/pipeline/stages";
+import { FORMATS, formatByKey, formatIsDocument, findPlaceholders } from "@/lib/content/formats";
 
 describe("the stages", () => {
   it("run in his order", () => {
@@ -44,19 +45,58 @@ describe("the ten jobs he listed", () => {
     }
   });
 
-  it("says which have a format and which do not, instead of implying all do", () => {
-    // The gap is the useful part: four of the ten have no format row yet, and
-    // that is a scope conversation, not something to discover one
-    // disappointed client at a time.
-    const covered = JOBS.filter((j) => j.format || j.where);
+  it("covers all ten: every job either writes a format or is built somewhere", () => {
+    // Four of them had no format row until 17 December. The gap was the
+    // useful part then and the absence of one is the useful part now: a job
+    // added later with neither is a scope conversation, not something to
+    // discover one disappointed client at a time.
     const open = JOBS.filter((j) => !j.format && !j.where);
-    expect(covered.map((j) => j.key)).toEqual(["position", "voice", "look", "linkedin_profile", "bio", "linkedin_post"]);
-    expect(open.map((j) => j.key)).toEqual(["pdf_guide", "business_document", "proposal", "case_study"]);
+    expect(open).toEqual([]);
+  });
+
+  it("names a format that exists, for every job that writes one", () => {
+    // A job pointing at a format key nothing defines would fail at the moment
+    // a client picked it, with a stack trace rather than an answer.
+    for (const job of JOBS) {
+      if (!job.format) continue;
+      expect(FORMATS.some((f) => f.key === job.format), `${job.key} -> ${job.format}`).toBe(true);
+    }
+  });
+
+  it("writes the four documents as documents, not as posts", () => {
+    // A proposal measured against how long his LinkedIn posts run came back
+    // four lines long with none of its sections (17 December).
+    for (const key of ["pdf_guide", "proposal", "case_study", "business_document"]) {
+      expect(formatIsDocument(key), key).toBe(true);
+      expect(formatByKey(key).channel).toBe("document");
+    }
+    expect(formatIsDocument("linkedin_post")).toBe(false);
+  });
+
+  it("holds a document that still has a [REVIEW:] item in it", () => {
+    // His proposal card: a fee that is not settled in offers/ is a [REVIEW]
+    // item and the proposal is held. The same guard that catches a
+    // placeholder has to catch his convention, or the gate is decorative.
+    expect(findPlaceholders("The fee is [REVIEW: fee] on signature.")).toHaveLength(1);
+    expect(findPlaceholders("Pay [placeholder] now")).toHaveLength(1);
+    expect(findPlaceholders("A fee of 4,000 on signature.")).toHaveLength(0);
   });
 });
 
 describe("the select stage", () => {
   const src = readFileSync("src/lib/pipeline/select.ts", "utf8");
+
+  it("does not spend a model call asking which post recipe fits a proposal", () => {
+    // Asked four times on 17 December -- a guide, a proposal, a case study, a
+    // business document -- the selector said "no recipe" four times, because
+    // every recipe he has written is for a post or an audit. Paying a strong
+    // model to hear that is waste, and on Groq's free tier it was enough to
+    // push the draft over the per-minute budget and fail the whole request.
+    expect(src).toMatch(/return formatIsDocument\(format\) \? \[\] : rows;/);
+    // ...and it is the format that decides, not a hardcoded list of four, so
+    // a recipe whose path names one of them narrows to it instead.
+    expect(src).toMatch(/narrowed\.length\) return narrowed/);
+  });
 
   it("puts the recipe's own conditions to the model, both of them", () => {
     // A "Don't use when" that never reaches the selector is a refusal he

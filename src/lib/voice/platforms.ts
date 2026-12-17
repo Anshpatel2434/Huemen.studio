@@ -151,6 +151,22 @@ export const PLATFORM_RULES: Record<string, PlatformRule> = {
       "No parentheses or punctuation that only works on the page.",
     ],
   },
+  document: {
+    key: "document",
+    label: "Document",
+    // A guide, a proposal or a case study is read on a page, at the reader's
+    // pace, by someone who chose to open it. Nothing truncates it, so there
+    // is no visible-character cliff to write against.
+    maxChars: null,
+    visibleChars: null,
+    maxHashtags: 0,
+    formatting: "markdown",
+    norms: [
+      "Read in order, at the reader's pace: headings carry the structure and each section does one job.",
+      "Often read by a second person who was not in the conversation, so nothing depends on what was said in the room.",
+      "A number, a fee or a named client appears only where the brand context holds it.",
+    ],
+  },
   bio: {
     key: "bio",
     label: "Bio or About",

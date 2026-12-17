@@ -33,6 +33,11 @@ export const FORMAT_CARD: Record<string, string> = {
   newsletter_section: "06-formats/newsletter-issue.md",
   talk_abstract: "06-formats/talk.md",
   bio: "06-formats/linkedin-profile.md",
+  pdf_guide: "06-formats/pdf-guide.md",
+  proposal: "06-formats/proposal.md",
+  // case_study and business_document are deliberately absent: he has no card
+  // for either, so there is nothing of his to load and the selector says so
+  // rather than standing another card in for them.
 };
 
 /** For the second pass, and for the check. */

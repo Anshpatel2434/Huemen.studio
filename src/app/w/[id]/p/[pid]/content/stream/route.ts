@@ -32,7 +32,7 @@ import { resolveScope } from "@/lib/auth/scope";
 import { getProject, unlockStage, type ProjectRow, type ProjectScope } from "@/lib/data/projects";
 import { streamContent, TOPIC_MAX } from "@/lib/data/content";
 import { selectRecipe } from "@/lib/pipeline/select";
-import { recordStages } from "@/lib/pipeline/run";
+import { recordStages, loadNote } from "@/lib/pipeline/run";
 import { checkProject } from "@/lib/data/check";
 import { userMessage } from "@/lib/ai/errors";
 import { reportError } from "@/lib/observability/report";
@@ -109,7 +109,7 @@ export async function POST(req: Request, ctx: RouteContext<"/w/[id]/p/[pid]/cont
             // gate read a check that never happened.
             await recordStages(scope, ev.id, [
               { stage: "select", note: chosen.recipe ? `${chosen.recipe} — ${chosen.why}` : `No recipe: ${chosen.why}` },
-              { stage: "load", note: chosen.recipe ? "Brand context and the recipe's method" : "Brand context and the format card" },
+              { stage: "load", note: loadNote(chosen.recipe, format) },
               { stage: "draft", note: "Written, streamed" },
             // Reported, not swallowed: a record that fails silently is
             // exactly the hole the record exists to close.

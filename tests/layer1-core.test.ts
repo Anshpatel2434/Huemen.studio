@@ -45,7 +45,10 @@ describe("the Visual Core", () => {
   });
   it("reaches the prompt through the one context builder", () => {
     const ctx = buildBrandContext({ visualIdentity: { palette: ["#FF3429"], coreLines: visualCoreLines(core) } });
-    expect(CONTEXT_VERSION).toBe(10);
+    // Pinned on purpose: a change to the block's shape has to be noticed and
+    // agreed, not absorbed. 11 since the System Brain's method joined the
+    // block (HOW THIS IS MADE), 17 December.
+    expect(CONTEXT_VERSION).toBe(11);
     expect(ctx.serialized).toContain("Colour use: #FF3429 for Headlines and buttons only");
     expect(ctx.serialized).toContain("Motifs: A red dot");
   });

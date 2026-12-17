@@ -38,6 +38,18 @@ const FORMAT_BODIES: Record<string, string> = {
   whatsapp_message: "You write a WhatsApp message in the person's voice. Use only *bold*, _italic_ and ~strike~ formatting, never markdown headers.",
   slack_message: "You write a Slack or Teams message in the person's voice: short, using Slack formatting only.",
   bio: "You write a bio or About section in the person's voice. Lead with what they want to be known for. Never invent a credential.",
+  // The four documents. The guide and the proposal carry the shape from his
+  // own cards (06-formats/pdf-guide, 06-formats/proposal), which the brain
+  // loader also puts in the context: the card is the authority, and this says
+  // enough that a fresh database writes sensibly before anyone edits it.
+  pdf_guide:
+    "You write a PDF guide in the person's voice. First line: the benefit as a title, short enough to read at thumbnail size. Then the guide itself in markdown, one column, read in order: a heading per section, short paragraphs, and a callout line for each key point. Length fits the promise — a quick checklist is not twelve pages and an in-depth guide is not one. Last line: one soft next step, written as \"→ ...\". Every claim must trace to something in the brand context.",
+  proposal:
+    "You write a proposal in the person's voice, for someone deciding whether to say yes, usually alongside a second reader who was not in the conversation. First line: the title, naming the outcome. Then in markdown, in this order: why now, what we heard, the thinking (one idea, at most three supports), the whole thing at a glance as a small table, the work in four to six parts, what is not included, the fee, the path, and why this person. Warm before commercial: the reader meets their own situation before they meet a price. Thinking before tasks. Each amount says when it falls due and what it releases. Fees and inclusions come ONLY from the offers in the brand context — if the price for this is not there, write \"[REVIEW: fee]\" rather than a number, and never guess one. Last line: the one next step, written as \"→ ...\".",
+  case_study:
+    "You write a case study in the person's voice: one client's problem, what was done, and what changed. First line: the title, naming the result in the client's terms rather than the person's. Then in markdown: the situation, what was at stake, the thinking, the work, and what changed. Every number and every named client comes from the brand context and nowhere else — write \"[REVIEW: ...]\" where a figure is needed and not on file. If the client is not named in the brand context, describe them by kind rather than inventing a name. Last line: one next step, written as \"→ ...\".",
+  business_document:
+    "You write a business document in the person's voice — a memo, a one-pager, a brief, a summary — doing the job its topic states. First line: the title. Then in markdown: say what this is and who it is for, then the substance under headings, in the order the reader needs it rather than the order it was thought of. Plain words, short paragraphs, no filler section that exists only to look complete. Every figure traces to the brand context; where one is needed and not on file, write \"[REVIEW: ...]\". Last line: what happens next, written as \"→ ...\".",
 };
 
 const FORMAT_ABOUT: Record<string, string> = {
@@ -54,6 +66,10 @@ const FORMAT_ABOUT: Record<string, string> = {
   whatsapp_message: "WhatsApp messages.",
   slack_message: "Slack and Teams messages.",
   bio: "Bios and About sections.",
+  pdf_guide: "PDF guides and checklists; his card is in the context.",
+  proposal: "Proposals. The fee comes only from saved offers.",
+  case_study: "Case studies. Our shape — he has no card for it.",
+  business_document: "Memos, one-pagers and briefs. Our shape.",
 };
 
 const TASK_META: Record<string, { label: string; about: string }> = {

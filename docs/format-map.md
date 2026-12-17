@@ -61,8 +61,8 @@ table shrinks to routing.
 | His card | Why it matters |
 |---|---|
 | `infographic` | **T6.** Fully specified: seven kinds, eight chart rules |
-| `pdf-guide` | Named on the call. "A designed document someone keeps" |
-| `proposal` | Named on the call. Needs `offers/` and pricing |
+| ~~`pdf-guide`~~ | **Built 17 December** as `pdf_guide`. His card is the instruction |
+| ~~`proposal`~~ | **Built 17 December** as `proposal`. His card is the instruction |
 | `about-page` | A full page, not a bio |
 | `web-page` | "The sections a page is built from, and the one job each has" |
 | `search-article` | Shelf 09 search-and-authority leans on this |
@@ -86,7 +86,8 @@ kept privately in our table.
 
 1. **Do not build any new format until its card exists.** `infographic`,
    `pdf-guide` and `proposal` all have cards already; the first two are T6 and a
-   call commitment.
+   call commitment. **Two of the four documents broke this rule on 17 December,
+   knowingly** — see "The four documents" below.
 2. ~~Settle the three scope mismatches~~ **Settled 16 December.** Newsletter and
    talk both go to his scope: a whole issue, and one button producing four
    artefacts. The LinkedIn profile is answered below on what is possible rather
@@ -167,3 +168,64 @@ publishing to the LinkedIn and Instagram APIs is named in the scope boundary as
 out. So whatever the product writes or renders, the person copies or downloads it
 and posts it themselves. That is not a gap in the profile work; it is the shape
 of v1.
+
+---
+
+## The four documents
+
+*Built 17 December, finishing T10's fourth box.*
+
+Four of the ten jobs he listed (07:32-08:14) had no format row: a PDF guide, a
+proposal, a case study, a business document. All four now exist, as a new
+`document` channel: several sections read in order, markdown in the body, the
+title as the first line and the next step as the last, so `splitDraft` reads
+them like every other piece and nothing in storage changed.
+
+**Two follow his cards. Two do not, because he has no card for them.**
+
+| Format | Shape from | Status |
+|---|---|---|
+| `pdf_guide` | `06-formats/pdf-guide.md` | His. Cover title, headings, a callout per key point, one soft next step |
+| `proposal` | `06-formats/proposal.md` | His. Why now, what we heard, the thinking, at a glance, the work, what is not included, the fee, the path, why this person |
+| `case_study` | **Ours** | Situation, what was at stake, the thinking, the work, what changed |
+| `business_document` | **Ours** | What this is and who it is for, then the substance under headings |
+
+**The two marked "ours" need Sahil's eye.** His brain holds no card for a case
+study or a business document -- confirmed by query, not assumed -- so their
+section order is a reasonable guess by us, not his method. The pipeline says so
+rather than hiding it: their load stage records *"Brand context only: his brain
+has no card for this format"*, and the brain loader reports the missing card as
+a gap in the prompt, so the model knows it is working without one. The fix is a
+card from him, not more guessing from us.
+
+**What his proposal card made us change.** It says: *"Fees and inclusions come
+only from passed lines in `offers/`. If the person's price for this is not
+settled there, the fee is a `[REVIEW]` item and the proposal is held."* Our
+placeholder guard only ever matched the literal word "placeholder", so his
+convention would have sailed through. It now matches `[REVIEW: ...]`, `[TBD]`
+and `[TBC]` too, and a proposal written against a workspace with no settled
+price comes back with `[REVIEW: fee]` in it and the editor refusing to approve
+until someone deals with it. Verified on 17 December: four of them in one
+proposal, flagged before it could go out.
+
+**Three smaller decisions, each because the first attempt was wrong.**
+
+- **A document is as long as its promise.** The first proposal was measured
+  against how long his LinkedIn posts run and came back four lines long with
+  none of its sections. Documents now get their own length rule instead of the
+  measured one.
+- **One version, not two.** Two full proposals is two documents to read before
+  choosing, for a format whose value is in its structure rather than in how it
+  opens. Variants earn their keep on a post, where the opening is the choice.
+- **No recipe call for a document.** Every recipe he has written is for a post
+  or an audit, so asking which of them fits a proposal has one answer; asked
+  four times, the selector said "no recipe" four times, at a strong-model call
+  each time. The selector is now skipped when no recipe's path names the
+  format's family and the format is a document. The moment he writes a recipe
+  for one, it narrows to it and the selector runs again.
+
+**One thing to watch on the deploy.** On Groq's free tier (8,000 tokens per
+minute) a document draft sits close to the ceiling, and with the recipe
+selector in front of it the two together went over and failed the whole
+request. Removing the selector call brought it back under. A paid tier would
+remove the worry entirely; that is a spending decision, not a code one.

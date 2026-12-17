@@ -16,7 +16,7 @@ import { rewritePart } from "@/lib/ai/tasks";
 import { splitStreamed, STREAM_SEPARATOR } from "@/lib/ai/prompt";
 import { logger } from "@/lib/observability/log";
 import { resolveTemplate } from "@/lib/ai/templates";
-import { findPlaceholders, findViolations, formatByKey, pieceTaskLines, splitDraft } from "@/lib/content/formats";
+import { findPlaceholders, findViolations, formatByKey, formatIsDocument, pieceTaskLines, splitDraft } from "@/lib/content/formats";
 import { isUuid, uuidOrNull } from "@/lib/content/ids";
 import { recordOpener } from "./voice-pack";
 import { groundingFor } from "./check";
@@ -192,7 +192,13 @@ async function prepareDraft(scope: ProjectScope, input: DraftInput) {
       systemTemplate: template.body,
       context,
       taskInput: draftTask(fmt.key, topic, pillar, angle),
-      variants: Math.min(3, Math.max(2, input.variants ?? 2)),
+      // A document gets one version unless asked for more. Two full proposals
+      // is two documents to read before choosing, for a format whose value is
+      // in its structure rather than in how it opens: variants earn their
+      // keep on a post, where the opening is the choice being made.
+      variants: formatIsDocument(fmt.key)
+        ? Math.min(2, Math.max(1, input.variants ?? 1))
+        : Math.min(3, Math.max(2, input.variants ?? 2)),
       route: (fmt.key === "hook_set" ? "cheap" : "strong") as "cheap" | "strong",
     },
   };

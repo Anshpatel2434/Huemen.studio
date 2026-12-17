@@ -19,6 +19,7 @@
  */
 import type { BrandContext } from "@/lib/context/context-builder";
 import { platformRule } from "@/lib/voice/platforms";
+import { FORMATS } from "@/lib/content/formats";
 
 export interface AssembledPrompt {
   system: string;
@@ -85,13 +86,28 @@ function charsRule(w: Writing): string {
   return `Plain characters only: the ordinary hyphen (-) and ordinary spaces, never non-breaking hyphens or non-breaking spaces.${w?.noEmDash ? " No em dashes: they do not use them. Use a comma, a full stop or a new sentence." : ""} When a punctuation mark they do not use would be needed, rebuild the sentence so it reads correctly without it; never drop the mark and leave the words ("The result churn spikes" is broken, "Churn spikes at renewal" is not).`;
 }
 
+/**
+ * A document is as long as its promise, not as long as their posts.
+ *
+ * Measuring a proposal against how long their LinkedIn posts run would cut it
+ * to four lines, which is what happened the first time this was tried
+ * (17 December): the proposal came back the length of a post and with none of
+ * its sections.
+ */
+const DOCUMENT_LENGTH_RULE =
+  "Length fits the promise, not a word count: a checklist is short, a guide or a proposal is as long as its sections need and no longer. Nothing is padded to look complete, and no section is included that has nothing to say. If the task carries a steer that asks for a different length, the steer wins.";
+
+/** A document closes on the reader's next action, not on a post's ask. */
+const DOCUMENT_ASK_RULE =
+  "The last line is the one thing the reader does next, written plainly: agree the scope, reply with a date, sign, book the session. One action, not a menu, and never an invitation to a call, a chat or a DM unless the brand context lists it. Where the document names what the person sells, use the name exactly as it appears under \"What they sell\".";
+
 /** The numbered hard rules for a draft, most important first. */
-function draftRules(w: Writing, hookSet: boolean): string[] {
+function draftRules(w: Writing, hookSet: boolean, document = false): string[] {
   const rules: string[][] = [
     FACTS_RULE,
-    ...(hookSet ? [] : [[ASK_RULE]]),
+    ...(hookSet ? [] : [[document ? DOCUMENT_ASK_RULE : ASK_RULE]]),
     [BRIEF_RULE],
-    ...(hookSet ? [] : [[lengthRule(w)]]),
+    ...(hookSet ? [] : [[document ? DOCUMENT_LENGTH_RULE : lengthRule(w)]]),
     [charsRule(w)],
   ];
   return [
@@ -140,7 +156,35 @@ const X_LIMIT = () => platformRule("x")?.maxChars ?? 280;
  * Each is read by splitDraft / the check the same way, so the shape is the
  * contract, not a style note.
  */
+/**
+ * The formats that are several sections read in order rather than a post.
+ *
+ * Derived from FORMATS so the two cannot drift: adding `document: true` to a
+ * format is all it takes for its draft to be written as a document.
+ */
+const DOCUMENT_TEMPLATES = new Set(FORMATS.filter((f) => f.document).map((f) => f.templateKey));
+
+/**
+ * A document is read on a page, in order, by someone who opened it on
+ * purpose. The shape is markdown under headings, and -- this is the part that
+ * matters -- the title is still the first line and the next step is still the
+ * last, so splitDraft reads it exactly like every other piece. The structure
+ * lives in the body; the storage does not change.
+ */
+const DOCUMENT_SHAPE = [
+  "Each version is one complete document, not a post:",
+  "- The first line is the title, on its own, with no # in front of it.",
+  "- Then the document in markdown: `## ` headings for its sections, short paragraphs under them, lists and small tables where they help. It is read in order, so each section does one job and follows from the one before.",
+  '- The last line is the next step, starting with "CTA: ".',
+  "Write the document itself. Never describe it, never explain what you are about to write, and never add a note about the sections you chose.",
+  // Seen on the first business document written (17 December): the brand's
+  // positioning line was set above the first section and repeated under the
+  // last, as a letterhead. A document is not stationery.
+  "No strapline, letterhead or footer: after the title line, the very next line is the first `## ` heading. Never set the person's positioning line, tagline or company description between the title and the first heading, and never repeat a line at the top and the bottom.",
+];
+
 function shapeFor(templateKey: string, hookSet: boolean): string[] | null {
+  if (DOCUMENT_TEMPLATES.has(templateKey)) return DOCUMENT_SHAPE;
   if (hookSet) return HOOK_SET_SHAPE;
   if (templateKey === "x_post") {
     return [
@@ -168,6 +212,7 @@ function shapeFor(templateKey: string, hookSet: boolean): string[] | null {
 
 function contractFor(templateKey: string, variants: number, stream = false, writing?: Writing): string {
   const hookSet = templateKey === "linkedin_hook_set";
+  const document = DOCUMENT_TEMPLATES.has(templateKey);
   const shape = shapeFor(templateKey, hookSet);
   const versions = `Write ${variants} distinct ${variants === 1 ? "version" : "versions"}.${variants === 1 ? "" : " Make them genuinely different in how they open and what they lead with, not rewordings of one another. Every version keeps to the same topic, pillar and angle."}`;
   const voice = "Write in the person's voice as described in the brand context. Never copy a sentence from their samples.";
@@ -179,7 +224,7 @@ function contractFor(templateKey: string, variants: number, stream = false, writ
       ...(shape ?? ["Each version: the first line is the hook, then the body, and the last line is the call to action starting with \"CTA: \" (leave that line out when the piece needs no ask: see rule 2)."]),
       voice,
       "",
-      ...draftRules(writing, hookSet),
+      ...draftRules(writing, hookSet, document),
     ].join("\n");
   }
   if (templateKey === "pillar_set") {
@@ -202,7 +247,7 @@ function contractFor(templateKey: string, variants: number, stream = false, writ
     ]),
     voice,
     "",
-    ...draftRules(writing, hookSet),
+    ...draftRules(writing, hookSet, document),
   ].join("\n");
 }
 

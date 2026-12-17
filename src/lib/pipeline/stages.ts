@@ -28,9 +28,10 @@ export const STAGE_LABEL: Record<Stage, string> = {
 /**
  * The ten jobs he listed, 07:32-08:14.
  *
- * Each names the format it produces. A job with no format yet is still listed,
- * because the gap is the useful part: it says what the pipeline cannot do yet
- * rather than leaving it to be discovered one disappointed client at a time.
+ * Each names the format it produces. All ten are covered as of 17 December;
+ * a job added later with no format row is still listed, because the gap is
+ * the useful part -- it says what the pipeline cannot do yet rather than
+ * leaving it to be discovered one disappointed client at a time.
  */
 export interface Job {
   key: string;
@@ -48,10 +49,10 @@ export const JOBS: Job[] = [
   { key: "linkedin_profile", label: "Set up my LinkedIn profile", format: "bio" },
   { key: "bio", label: "Write my bio", format: "bio" },
   { key: "linkedin_post", label: "A LinkedIn post", format: "linkedin_post" },
-  { key: "pdf_guide", label: "A PDF guide", format: null },
-  { key: "business_document", label: "A business document", format: null },
-  { key: "proposal", label: "Build me a proposal", format: null },
-  { key: "case_study", label: "Build me a case study", format: null },
+  { key: "pdf_guide", label: "A PDF guide", format: "pdf_guide" },
+  { key: "business_document", label: "A business document", format: "business_document" },
+  { key: "proposal", label: "Build me a proposal", format: "proposal" },
+  { key: "case_study", label: "Build me a case study", format: "case_study" },
 ];
 
 export const JOB = new Map(JOBS.map((j) => [j.key, j]));

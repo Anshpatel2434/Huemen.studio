@@ -129,12 +129,43 @@ is passed to the brain loader, so the selection is *loaded* (recipe + the
 drills it names), not merely recorded. A regenerate reuses the piece's own
 recipe — a steer changes direction within a method, not the method.
 
+**Except for a document.** `pdf_guide`, `proposal`, `case_study` and
+`business_document` skip the selector entirely, because every recipe he has
+written is for a post or an audit: asked which of them fits a proposal, the
+selector said "no recipe" four times out of four, at a strong-model call each
+time. The rule is written against the data, not the four keys — if no recipe
+path names the format's family *and* the format is a document, there are no
+candidates and the stage answers without a call. Write a recipe whose path
+names one of them and it narrows to it and the selector runs again.
+
 The selector costs **one strong-model call per draft**, and that is deliberate.
 The cheap route was tried (17 December) and chose the story recipe for a job
 with no story on file, quoting that recipe's own condition back as its reason
 — the exact failure the stage exists to prevent. On the streamed path it runs
 before the first token, so the route sends a notice naming the recipe rather
 than leaving the canvas blank while it decides.
+
+### Documents
+
+Four of the ten jobs are **documents**, not posts: several sections read in
+order, by someone who opened the thing on purpose. They share a `document`
+channel and a `document: true` flag on the format row, which is what everything
+else keys off — the prompt's shape and length rules, the one-version default,
+the selector skip, and the page-shaped preview on the canvas. Adding the flag
+to a format is all it takes; nothing is keyed to the four names.
+
+The body is **markdown** and the storage is unchanged: the title is the first
+line, the next step the last, so `splitDraft` reads a document exactly like a
+post. A document is **as long as its promise** rather than as long as their
+posts (measuring a proposal against their LinkedIn length produced a four-line
+proposal), and it **drafts one version**, because two full proposals is two
+documents to read before choosing.
+
+`pdf_guide` and `proposal` follow his own cards. `case_study` and
+`business_document` have **no card of his**, so their shape is ours — the load
+stage records *"Brand context only: his brain has no card for this format"*
+rather than claiming a card it did not load, and the brain loader reports the
+missing card as a gap inside the prompt. See [`format-map.md`](format-map.md).
 
 **judge** runs the voice judge; **ship**
 ([`lib/pipeline/ship`](../src/lib/pipeline/ship.ts)) runs the facts check and

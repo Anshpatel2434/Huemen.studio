@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Modal } from "@/components/ui";
 import { btnClass } from "@/components/btn";
-import { FORMATS } from "@/lib/content/formats";
+import { FORMATS, formatIsDocument } from "@/lib/content/formats";
 import { liveDraftHref } from "@/components/live-draft";
 import { Select } from "@/components/select";
 
@@ -19,6 +19,9 @@ export function DraftModal({
   const [format, setFormat] = useState(defaultFormat);
   const [topic, setTopic] = useState(defaultTopic);
   const [pillar, setPillar] = useState<string>(defaultPillar ?? "");
+  // A document comes one at a time (lib/data/content), so the button must not
+  // promise two. The dialog reads the format rather than stating a number.
+  const one = formatIsDocument(format);
   // The draft is written live on the Content canvas (components/live-draft):
   // this dialog only says what to write, then hands over.
   const submit = () => {
@@ -47,10 +50,10 @@ export function DraftModal({
             <Select value={pillar} onChange={setPillar} label="Pillar" options={[{ value: "", label: "No pillar" }, ...pillars.map((p) => ({ value: p.id, label: p.name }))]} />
           </label>
         )}
-        <p className="text-xs text-ink-muted">No brand context to type: voice, story and guardrails come from the brief. You&apos;ll watch two variants being written on the canvas.</p>
+        <p className="text-xs text-ink-muted">No brand context to type: voice, story and guardrails come from the brief. You&apos;ll watch {one ? "it" : "two variants"} being written on the canvas.</p>
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className={btnClass("ghost")}>Cancel</button>
-          <button onClick={submit} className={btnClass("primary")}>Draft 2 variants</button>
+          <button onClick={submit} className={btnClass("primary")}>{one ? "Draft it" : "Draft 2 variants"}</button>
         </div>
       </div>
     </Modal>

@@ -8,7 +8,7 @@ import { formatByKey, FORMATS } from "@/lib/content/formats";
  * gets its own platform's frame, or a neutral page when the platform has no
  * feed of its own (a talk abstract, a bio, a LinkedIn comment reply).
  */
-export type PreviewFrame = "linkedin" | "instagram" | "x" | "threads" | "message" | "email" | "neutral";
+export type PreviewFrame = "linkedin" | "instagram" | "x" | "threads" | "message" | "email" | "document" | "neutral";
 
 export function previewFrameOf(formatKey: string): PreviewFrame {
   // An unknown format falls back to neutral, never to LinkedIn's chrome.
@@ -20,6 +20,9 @@ export function previewFrameOf(formatKey: string): PreviewFrame {
     case "x": return "x";
     case "threads": return "threads";
     case "chat": return "message";
+    // A guide or a proposal is a page, not a post in a feed: no avatar, no
+    // reaction bar, and a title that reads as a title.
+    case "document": return "document";
     case "newsletter":
     case "email": return "email";
     default: return "neutral";

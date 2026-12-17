@@ -19,6 +19,7 @@ import type { ProjectScope } from "@/lib/data/projects";
 import { generateContent, type DraftInput } from "@/lib/data/content";
 import { judgeText } from "@/lib/data/check";
 import { selectRecipe } from "./select";
+import { FORMAT_CARD } from "@/lib/brain/select";
 import { reached, type RunRecord, type StageRecord } from "./stages";
 
 export interface WriteResult extends RunRecord {
@@ -57,7 +58,7 @@ export async function writePiece(scope: ProjectScope, input: DraftInput): Promis
     stages.push({ stage: "load", note: e instanceof Error ? e.message : "The draft could not be prepared.", stopped: true });
     return { stages, reached: reached(stages), stopped: true, itemId: null, recipe: chosen.recipe };
   }
-  stages.push({ stage: "load", note: chosen.recipe ? "Brand context and the recipe's method" : "Brand context and the format card" });
+  stages.push({ stage: "load", note: loadNote(chosen.recipe, format) });
   stages.push({ stage: "draft", note: "Written" });
 
   // 4. Judge. Against the facts and the voice, before anybody ships it.
@@ -68,6 +69,20 @@ export async function writePiece(scope: ProjectScope, input: DraftInput): Promis
   // judged and the verdict on it. shipPiece is the other half.
   await recordStages(scope, itemId, stages, chosen.recipe);
   return { stages, reached: reached(stages), stopped: judged.stopped === true, itemId, recipe: chosen.recipe };
+}
+
+/**
+ * What the load stage actually loaded.
+ *
+ * Said rather than assumed: two of the ten jobs have no card of his at all
+ * (a case study, a business document), and a note claiming a card was loaded
+ * for them would be a record that quietly lies about where the shape came
+ * from -- which is the one thing this record exists not to do.
+ */
+export function loadNote(recipe: string | null, format: string): string {
+  if (recipe) return "Brand context and the recipe's method";
+  if (FORMAT_CARD[format]) return "Brand context and the format card";
+  return "Brand context only: his brain has no card for this format";
 }
 
 async function judge(scope: ProjectScope, itemId: string, input: DraftInput): Promise<StageRecord> {

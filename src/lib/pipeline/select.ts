@@ -15,6 +15,7 @@ import type { WorkspaceScope } from "@/lib/data/projects";
 import { runTask } from "@/lib/ai";
 import { recipeSelector } from "@/lib/ai/tasks";
 import { FORMAT_CARD } from "@/lib/brain/select";
+import { formatIsDocument } from "@/lib/content/formats";
 
 export interface RecipeCandidate {
   path: string;
@@ -57,7 +58,15 @@ export async function recipeCandidates(scope: WorkspaceScope, format: string): P
   // turn "which recipe" into "no recipe".
   const platform = format.split("_")[0];
   const narrowed = rows.filter((r) => r.path.includes(platform));
-  return narrowed.length ? narrowed : rows;
+  if (narrowed.length) return narrowed;
+  // ...except for a document. Every recipe he has written is for a post or an
+  // audit, so asking which of them fits a proposal has one answer, and it
+  // cost a strong-model call to hear it: asked four times on 17 December for
+  // a guide, a proposal, a case study and a business document, the selector
+  // said "no recipe" four times. The format card carries the instruction for
+  // these instead. The moment he writes a recipe whose path names one of
+  // them, this narrows to it and the selector runs again.
+  return formatIsDocument(format) ? [] : rows;
 }
 
 /**
@@ -74,7 +83,13 @@ export async function selectRecipe(
   const card = FORMAT_CARD[input.format];
   const candidates = await recipeCandidates(scope, input.format);
   if (candidates.length === 0) {
-    return { format: input.format, recipe: null, why: "His brain holds no recipes, so the format card carries the instruction." };
+    return {
+      format: input.format,
+      recipe: null,
+      why: formatIsDocument(input.format)
+        ? "his recipes are all for posts and audits, so the format card carries the instruction."
+        : "His brain holds no recipes, so the format card carries the instruction.",
+    };
   }
 
   const { recipe, why } = await runTask(scope, recipeSelector, {

@@ -6,7 +6,14 @@ import { angleLine } from "./angles";
 export interface FormatDef {
   key: string;
   label: string;
-  channel: "linkedin" | "instagram" | "newsletter" | "email" | "talk" | "x" | "threads" | "chat" | "bio";
+  channel: "linkedin" | "instagram" | "newsletter" | "email" | "talk" | "x" | "threads" | "chat" | "bio" | "document";
+  /**
+   * Several sections read in order, not a post: the body is markdown and the
+   * hook is the document's title. Written long, edited as one field, exported
+   * as markdown. (T10's four jobs: a guide, a proposal, a case study, a
+   * business document.)
+   */
+  document?: boolean;
   /** A short reply or message: loads the reply context (spec 01 §3), not the full writing context. */
   reply?: boolean;
   templateKey: string;
@@ -40,7 +47,21 @@ export const FORMATS: FormatDef[] = [
   { key: "whatsapp_message", label: "WhatsApp message", channel: "chat", platform: "whatsapp", templateKey: "whatsapp_message", reply: true, frame: { w: 1080, h: 1080, label: "1:1 · 1080×1080" } },
   { key: "slack_message", label: "Slack or Teams message", channel: "chat", platform: "slack", templateKey: "slack_message", reply: true, frame: { w: 1080, h: 1080, label: "1:1 · 1080×1080" } },
   { key: "bio", label: "Bio or About", channel: "bio", platform: "bio", templateKey: "bio", frame: { w: 1584, h: 396, label: "Banner · 1584×396" } },
+  // The four jobs he listed that had no row (07:32-08:14). A guide and a
+  // proposal follow his own cards (06-formats/pdf-guide, 06-formats/proposal);
+  // a case study and a business document have no card of his, so their shape
+  // is ours and is marked as such in docs/format-map.md.
+  // The frame is the cover: A4 at 150dpi, which is what his PDF card asks a
+  // cover to be readable at.
+  { key: "pdf_guide", label: "PDF guide", channel: "document", platform: "document", templateKey: "pdf_guide", document: true, frame: { w: 1240, h: 1754, label: "Cover · A4 1240×1754" } },
+  { key: "proposal", label: "Proposal", channel: "document", platform: "document", templateKey: "proposal", document: true, frame: { w: 1240, h: 1754, label: "Cover · A4 1240×1754" } },
+  { key: "case_study", label: "Case study", channel: "document", platform: "document", templateKey: "case_study", document: true, frame: { w: 1240, h: 1754, label: "Cover · A4 1240×1754" } },
+  { key: "business_document", label: "Business document", channel: "document", platform: "document", templateKey: "business_document", document: true, frame: { w: 1240, h: 1754, label: "Cover · A4 1240×1754" } },
 ];
+
+/** Several sections read in order: the body is markdown, not one paragraph. */
+export const formatIsDocument = (formatKey: string | null | undefined): boolean =>
+  !!FORMATS.find((f) => f.key === formatKey)?.document;
 
 export const formatByKey = (k: string): FormatDef => FORMATS.find((f) => f.key === k) ?? FORMATS[0];
 
@@ -147,7 +168,7 @@ export function findViolations(text: string, dontWords: string[]): string[] {
  * not a model: a placeholder that reaches a published post is the one mistake
  * nobody forgives, so it is found the same way every time.
  */
-const PLACEHOLDER = /[$£€₹]?\[\s*placeholder(?:[\s:,-][^\]\n]{0,80})?\]/gi;
+const PLACEHOLDER = /[$£€₹]?\[\s*(?:placeholder|review|tbd|tbc)(?:[\s:,-][^\]\n]{0,80})?\]/gi;
 
 /** Every placeholder still in the text, as written. */
 export function findPlaceholders(text: string): string[] {

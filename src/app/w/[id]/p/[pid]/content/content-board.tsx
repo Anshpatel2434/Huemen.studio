@@ -365,6 +365,23 @@ function PostPreview({ item, brandName, dontWords, onPatch, onAsk }: {
     );
   }
 
+  if (frame === "document") {
+    // A page, in the house manner (AGENTS.md 3.5): paper, a hairline rule
+    // under the title, a narrow measure, the next step at the foot. The body
+    // stays markdown as written, because that is what is being edited.
+    return (
+      <div className="px-6 py-7">
+        <div className="text-[1.15rem] font-medium leading-tight tracking-tight">{hookEl}</div>
+        <div className="mt-3 border-t border-hairline" aria-hidden="true" />
+        <div className="mt-4 text-[0.8rem] leading-[1.7] text-ink/85 whitespace-pre-wrap">{bodyEl}</div>
+        <div className="mt-5 pt-3 border-t border-hairline text-[0.8rem] font-medium flex gap-1">
+          <span className="shrink-0" aria-hidden="true">→</span>
+          <div className="flex-1 min-w-0">{ctaEl}</div>
+        </div>
+      </div>
+    );
+  }
+
   if (frame === "neutral") {
     return (
       <div className="p-5">
