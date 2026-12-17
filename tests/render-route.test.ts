@@ -97,6 +97,17 @@ describe("the readiness signal", () => {
     expect(code).toMatch(/setTimeout\s*\(/);
   });
 
+  it("waits for the pictures, not only the text", () => {
+    // A visual whose heading is drawn into the image has NO live text, so the
+    // text conditions pass instantly — an empty list is all true. Without this
+    // the file is a blank rectangle whenever the picture is slow.
+    const src = read(CLIENT);
+    expect(src).toMatch(/querySelectorAll\("img"\)/);
+    expect(src).toMatch(/\.complete && .*naturalWidth > 0/);
+    // `complete` is true for a picture that failed, so width is checked too.
+    expect(src).toContain("picture never loaded");
+  });
+
   it("gives up loudly rather than hanging", () => {
     const src = read(CLIENT);
     expect(src).toContain('READY_ATTR, "error"');
@@ -110,9 +121,12 @@ describe("the render session", () => {
     const src = readFileSync("src/lib/auth/index.ts", "utf8");
     // Minted with the same encode() and the same session_version, so getSession
     // still rejects a signed-out, disabled or archived account.
-    expect(src).toMatch(/export async function renderSessionCookie/);
-    expect(src).toMatch(/encode\(session, sv, RENDER_SESSION_MS\)/);
-    expect(src).toMatch(/sessionVersion/);
+    expect(src).toMatch(/export async function renderSessionCookie\(userId: string\)/);
+    // Built from the account row, never from what the caller believes, so a
+    // cookie cannot claim a tenant or a role the account does not have.
+    expect(src).toMatch(/const a = await getAccount\(userId\)/);
+    expect(src).toMatch(/a\.status !== "active" \|\| a\.tenantStatus !== "active"/);
+    expect(src).toMatch(/encode\(session, a\.sessionVersion, RENDER_SESSION_MS\)/);
     expect(src).toMatch(/RENDER_SESSION_MS = 2 \* 60 \* 1000/);
   });
 

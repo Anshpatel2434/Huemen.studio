@@ -29,7 +29,7 @@ async function main() {
   if (!a) { console.error(`no account for ${email}`); process.exit(1); }
 
   const out = await renderArtboard({
-    session: { userId: a.id, tenantId: a.tenantId, role: a.role, email: a.email },
+    userId: a.id, tenantId: a.tenantId,
     projectId, itemId, kind: kind as ArtboardKind,
     width: w ? Number(w) : undefined,
     height: h ? Number(h) : undefined,

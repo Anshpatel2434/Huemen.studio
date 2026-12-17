@@ -127,11 +127,16 @@ export const RENDER_SESSION_MS = 2 * 60 * 1000;
  * trust — is exactly the cross-tenant hole INV-1 exists to prevent. There is
  * no such path, and there should never be one.
  */
-export async function renderSessionCookie(session: Session): Promise<{ name: string; value: string; expires: number }> {
-  const sv = (await getAccount(session.userId))?.sessionVersion ?? 0;
+export async function renderSessionCookie(userId: string): Promise<{ name: string; value: string; expires: number }> {
+  // Built from the account, never from what the caller believes. A job holds
+  // a user id; the role, email and home tenant come from the row, so a cookie
+  // cannot claim a tenant or a role the account does not have.
+  const a = await getAccount(userId);
+  if (!a || a.status !== "active" || a.tenantStatus !== "active") throw new Error("No account to render as.");
+  const session: Session = { userId: a.id, tenantId: a.tenantId, role: a.role, email: a.email };
   return {
     name: COOKIE,
-    value: encode(session, sv, RENDER_SESSION_MS),
+    value: encode(session, a.sessionVersion, RENDER_SESSION_MS),
     expires: Math.floor((Date.now() + RENDER_SESSION_MS) / 1000),
   };
 }

@@ -13,7 +13,14 @@
  * So the page sets `data-render-ready="1"` on <html> once, and only once:
  *   1. the artboard has real size (it is laid out, not collapsed),
  *   2. every font family it uses has loaded, or 5s has passed,
- *   3. every `[data-fit]` block has been measured and carries its verdict.
+ *   3. every picture in it has decoded,
+ *   4. every `[data-fit]` block has been measured and carries its verdict.
+ *
+ * Pictures are not an afterthought. A visual whose heading is drawn into the
+ * image ("with_text") has NO live text at all, so there is nothing to fit and
+ * the text conditions pass the instant the page loads — an empty list is all
+ * true. Photograph it before the picture decodes and the file is a blank
+ * rectangle that looks like a rendering failure nobody can explain.
  * `window.__renderReady` mirrors it for a browser that prefers to poll.
  *
  * **Never on requestAnimationFrame.** Measured here on 17 December: a page can
@@ -80,13 +87,20 @@ export function RenderOne({
           const sized = !!frame && frame.getBoundingClientRect().height > 1;
           const blocks = [...node.querySelectorAll("[data-fit]")];
           const verdicts = blocks.map((b) => b.getAttribute("data-fit") ?? "");
-          const done = sized && verdicts.every(Boolean);
-          const now = verdicts.join(",");
+          // `complete` alone is true for a picture that failed too, so the
+          // width is checked as well: a broken link must not read as ready.
+          const pics = [...node.querySelectorAll("img")];
+          const drawn = pics.every((i) => i.complete && i.naturalWidth > 0);
+          const done = sized && drawn && verdicts.every(Boolean);
+          const now = `${verdicts.join(",")}|${pics.filter((i) => i.complete).length}/${pics.length}`;
           same = done && now === last ? same + 1 : 0;
           last = now;
           if (same >= 2) break;
           if (Date.now() > deadline) {
-            throw new Error(sized ? `text never settled (${verdicts.filter(Boolean).length}/${blocks.length})` : "artboard never got a size");
+            if (!sized) throw new Error("artboard never got a size");
+            const bad = pics.filter((i) => !i.complete || i.naturalWidth === 0);
+            if (bad.length) throw new Error(`picture never loaded (${bad.length} of ${pics.length})`);
+            throw new Error(`text never settled (${verdicts.filter(Boolean).length} of ${blocks.length})`);
           }
           await sleep(SETTLE_POLL_MS);
         }

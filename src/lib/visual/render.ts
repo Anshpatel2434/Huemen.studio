@@ -26,7 +26,6 @@ import "server-only";
 import { existsSync } from "node:fs";
 import type { Browser } from "puppeteer-core";
 import { renderSessionCookie } from "@/lib/auth";
-import type { Session } from "@/lib/auth/types";
 import { getEnv } from "@/lib/env";
 import { renderUrl } from "./render-args";
 import type { ArtboardKind } from "./design";
@@ -71,7 +70,14 @@ export function browserPath(): string | null {
 export const canRender = (): boolean => browserPath() !== null;
 
 export interface RenderRequest {
-  session: Session;
+  /** Who it renders as. Their role, email and home tenant are read from the account. */
+  userId: string;
+  /**
+   * The workspace the piece belongs to. Not always the person's own: a coach
+   * renders an assigned client's piece, and `projectScope` on the page makes
+   * exactly that check.
+   */
+  tenantId: string;
   projectId: string;
   itemId: string;
   kind: ArtboardKind;
@@ -104,7 +110,7 @@ export async function renderArtboard(req: RenderRequest): Promise<Rendered> {
   const started = Date.now();
   const env = getEnv();
   const base = env.APP_URL.replace(/\/+$/, "");
-  const url = base + renderUrl(req.session.tenantId, req.projectId, {
+  const url = base + renderUrl(req.tenantId, req.projectId, {
     item: req.itemId, kind: req.kind, w: req.width, h: req.height, frame: req.frame,
   });
 
@@ -121,7 +127,7 @@ export async function renderArtboard(req: RenderRequest): Promise<Rendered> {
     });
 
     const page = await browser.newPage();
-    const cookie = await renderSessionCookie(req.session);
+    const cookie = await renderSessionCookie(req.userId);
     const { hostname } = new URL(base);
     await page.setCookie({ ...cookie, domain: hostname, path: "/", httpOnly: true, secure: base.startsWith("https:") });
 
