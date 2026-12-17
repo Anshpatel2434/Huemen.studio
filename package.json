@@ -20,7 +20,8 @@
     "db:reset": "docker compose down -v && docker compose up -d db && node -e \"setTimeout(()=>{},3000)\"",
     "smoke:site": "tsx src/ai-smoke/site-read.ts",
     "smoke:text": "tsx --tsconfig tsconfig.smoke.json src/ai-smoke/text.ts",
-    "smoke:render": "tsx --tsconfig tsconfig.smoke.json src/ai-smoke/render.ts"
+    "smoke:render": "tsx --tsconfig tsconfig.smoke.json src/ai-smoke/render.ts",
+    "brain:import": "tsx --tsconfig tsconfig.smoke.json scripts/brain-import.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",
