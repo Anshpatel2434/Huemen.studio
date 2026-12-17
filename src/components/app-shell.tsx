@@ -299,7 +299,13 @@ function Sidebar({ nav }: { nav: ShellNav }) {
         <NavItem href={`${home}/usage`} icon={BarChart3} label="Usage" on={path === `${home}/usage`} />
       </nav>
 
-      {/* Used this month (never "AI" in the product, PI-37) */}
+      {/* Used this month (never "AI" in the product, PI-37).
+          Shown only when a cap is set, which is when it has something to say:
+          a bar to fill and a warning to give. With no cap it read "69
+          generations - no cap set", directly under a Usage nav item and
+          beside a This month card on Home -- the same fact three times, which
+          is the clutter he could not read past (T3, 17 December). */}
+      {usage.cap ? (
       <Link href={`${home}/usage`} className="mt-3 shrink-0 flex items-center gap-2 border border-hairline rounded-md px-3 py-3 hover:border-line transition-colors">
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-medium">Used this month</span>
@@ -316,6 +322,7 @@ function Sidebar({ nav }: { nav: ShellNav }) {
         </span>
         <ChevronRight size={15} className="text-ink-faint" aria-hidden="true" />
       </Link>
+      ) : null}
 
       {/* Starred */}
       <p className="hu-navgroup">Starred</p>

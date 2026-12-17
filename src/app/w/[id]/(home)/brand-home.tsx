@@ -11,7 +11,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarDays, Lightbulb, Mic, Sparkles } from "lucide-react";
 import { Alert, EmptyState } from "@/components/ui";
-import { hueFor } from "@/lib/ui/hue";
 import { btnClass } from "@/components/btn";
 import { BrandCoreCard, UsageMeter } from "@/components/composites";
 import { STAGE_LABEL, stageIndex } from "@/lib/projects/stages";
@@ -55,8 +54,10 @@ export function BrandHome(props: BrandHomeProps) {
       <div className="page pt-8 pb-16 flex flex-col gap-8">
         <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <div className="flex-1 min-w-[16ch]">
-            <p className="label-mono eyebrow">{workspaceName} · Brand home</p>
-            <h1 className="text-3xl mt-2">Write the <span className="serif-accent">next one.</span></h1>
+            {/* No eyebrow: the sidebar names the workspace twice and the
+                breadcrumb reads "{workspaceName} / Home" a third time. A
+                fourth telling is not orientation, it is noise (T3). */}
+            <h1 className="text-3xl">Write the <span className="serif-accent">next one.</span></h1>
           </div>
           {/* One window greets you at a time: the guide wins, and What's new
               waits for the next visit rather than stacking underneath it. */}
@@ -150,11 +151,14 @@ export function BrandHome(props: BrandHomeProps) {
                   {recent.map((p) => (
                     <li key={p.id} className="min-w-0">
                       <Link href={`${base}/p/${p.id}`} className="hu-lift group h-full flex flex-col bg-paper border border-hairline rounded-md overflow-hidden">
-                        <span aria-hidden="true" className="h-1 shrink-0" style={{ background: hueFor(p.id) }} />
                         <span className="flex-1 flex flex-col gap-3 p-5">
-                          <span className="flex items-center gap-2">
-                            <span className="label-mono text-ink-faint flex-1 truncate">{stageIndex(p.stage) + 1} · {STAGE_LABEL[p.stage]}</span>
-                            <GatePill p={p} />
+                          {/* Wraps, and the verdict never shrinks: in a
+                              two-column grid this row clipped the pill to
+                              "NOT CHECKE" and the stage to "3..." -- the two
+                              things on the card worth reading (T3). */}
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                            <span className="label-mono text-ink-faint truncate">{stageIndex(p.stage) + 1} · {STAGE_LABEL[p.stage]}</span>
+                            <span className="shrink-0"><GatePill p={p} /></span>
                           </span>
                           <span className={`text-base leading-snug line-clamp-3 ${p.firstHook ? "font-medium" : "text-ink-muted"}`}>
                             {p.firstHook ?? (p.niche ? `For ${p.niche}` : "No copy yet. Open it to write the first draft.")}
@@ -174,7 +178,9 @@ export function BrandHome(props: BrandHomeProps) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <section className="flex flex-col gap-3 min-w-0" aria-labelledby="planned-h">
-                <div className="flex items-center justify-between gap-2">
+                {/* Wraps: in a half-width column the heading and its link
+                    overlapped (T3). */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 id="planned-h" className="text-base flex items-center gap-2"><CalendarDays size={16} aria-hidden="true" /> Coming up</h2>
                   <Link href={`${base}/plan/calendar`} className={btnClass("ghost", "sm")}>Calendar <ArrowUpRight size={15} aria-hidden="true" /></Link>
                 </div>
@@ -198,7 +204,7 @@ export function BrandHome(props: BrandHomeProps) {
                 )}
               </section>
               <section className="flex flex-col gap-3 min-w-0" aria-labelledby="ideas-h">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 id="ideas-h" className="text-base flex items-center gap-2"><Lightbulb size={16} aria-hidden="true" /> Saved ideas</h2>
                   <Link href={`${base}/plan/ideas`} className={btnClass("ghost", "sm")}>Ideas <ArrowUpRight size={15} aria-hidden="true" /></Link>
                 </div>

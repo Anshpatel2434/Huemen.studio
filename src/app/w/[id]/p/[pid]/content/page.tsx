@@ -116,13 +116,21 @@ export default async function ContentPage({ params, searchParams }: PageProps<"/
             ))}
           </div>
           {conf && <p className="text-xs text-ink-muted mt-2">Voice core: <span className={conf.score < 70 ? "text-warn font-medium" : "font-medium"}>{conf.score}% confident</span>{conf.score < 70 ? ", still learning" : ""}</p>}
-          <p className="text-xs text-ink-muted mt-2 leading-relaxed">Press Edit on any post to change it, ask for a change in your own words, or approve it. On the canvas you can also double-click text to edit it in place, and drag a post by its label to another pillar.</p>
+          {/* Folded away. Forty words of instruction, read once and noise on
+              every visit after -- and this panel already carried two more
+              paragraphs below it. The help is kept, not shouted (T3). */}
+          <details className="mt-2 group">
+            <summary className="cursor-pointer min-h-11 flex items-center text-xs text-ink-muted hover:text-ink">How this canvas works</summary>
+            <p className="text-xs text-ink-muted leading-relaxed pb-1">Press Edit on any post to change it, ask for a change in your own words, or approve it. On the canvas you can also double-click text to edit it in place, and drag a post by its label to another pillar.</p>
+          </details>
         </PanelSection>
         {(() => {
           const checkItem = items.find((i) => i.id === (typeof sp.item === "string" ? sp.item : null)) ?? items[0];
           return checkItem ? (
             <PanelSection title="Brand check">
-              <p className="text-xs text-ink-muted mb-2.5 leading-relaxed">Score {checkItem.hook ? `“${checkItem.hook.slice(0, 32)}${checkItem.hook.length > 32 ? "…" : ""}”` : "the selected post"} against your voice. Findings cite your own writing, never block publishing.</p>
+              {/* The second sentence was a policy note read once; the
+                  findings say it themselves when they appear (T3). */}
+              <p className="text-xs text-ink-muted mb-2.5 leading-relaxed">Score {checkItem.hook ? `“${checkItem.hook.slice(0, 32)}${checkItem.hook.length > 32 ? "…" : ""}”` : "the selected post"} against your voice.</p>
               {/* Keyed by the piece only: the panel is given the copy and marks its own
                   verdict stale when the copy changes, so applying one fix keeps the rest. */}
               <BrandCheck
@@ -147,7 +155,7 @@ export default async function ContentPage({ params, searchParams }: PageProps<"/
           <p className="text-xs font-medium">Next: generate visuals</p>
           <Choice dense name="approvedOnly" disabled={approved === 0} defaultChecked={approved > 0} label={`Approved pieces only (${approved})`} className="!py-0" />
           <SubmitButton variant="primary" size="sm" pendingLabel="Designing…" className="w-full">{visualDone ? "Regenerate visuals →" : "Generate visuals →"}</SubmitButton>
-          <p className="text-xs text-ink-faint">Post image and quote card for each piece, plus carousel frames for carousel formats: real text over your brand colours.</p>
+          <p className="text-xs text-ink-faint">A post image and a quote card for each piece, in your brand colours.</p>
         </form>
       </StepPanel>
     </Stage>
