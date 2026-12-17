@@ -6,7 +6,8 @@
  * evidence will say it was.
  */
 import { describe, expect, it } from "vitest";
-import { QUESTIONS, theJudge, type Answer } from "@/lib/ai/tasks";
+import { readFileSync } from "node:fs";
+import { QUESTIONS, theJudge, voiceJudge, type Answer } from "@/lib/ai/tasks";
 import { canReturnAgain, handOver, judgePassed, vetAnswers, RETURN_LIMIT } from "@/lib/voice/judge";
 
 const PIECE = "I shipped four products in two years.\n\nThe third one failed because nobody wanted it.\n\nAsk the boring question first.";
@@ -123,5 +124,84 @@ describe("the stand-in, with no model", () => {
     const draft = "We leverage synergy daily.";
     const out = theJudge.mock!(`Draft:\n${draft}\n\nNever use: leverage`);
     expect(vetAnswers(draft, out.answers)[2].answer).toBe("no");
+  });
+});
+
+/**
+ * T4: "The structure he has studied is the only truth for him, not the
+ * mechanics. There is no judgment on the mechanics." -- 00:46
+ *
+ * Measured 17 December, before the change: the same sentences in two
+ * arrangements produced findings that followed where a line SAT. Move the ask
+ * above the story and the "opening pattern" finding moved with it, onto a
+ * sentence that had been fine a moment earlier; the judge called the quoted
+ * opener example "the required opening statement" and faulted every draft
+ * that did not begin with it.
+ *
+ * Both halves of the fix are asserted at source, because what is being
+ * protected is an instruction to a model: there is no pure function to call,
+ * and a test that called the model would be a weather report.
+ */
+describe("the judge reads the mechanics, not the shape", () => {
+  const tasks = readFileSync("src/lib/ai/tasks.ts", "utf8");
+  const contract = voiceJudge.contract ?? "";
+
+  it("tells the judge what a finding may be about", () => {
+    expect(contract).toMatch(/Judge the mechanics/);
+    // The named mechanics, so "mechanics" cannot quietly become a word
+    // meaning whatever the model likes.
+    for (const m of ["sentence length", "rhythm", "punctuation", "contractions"]) {
+      expect(contract.toLowerCase(), m).toContain(m);
+    }
+  });
+
+  it("rules position out as a finding on its own", () => {
+    expect(contract).toMatch(/Where a line sits in the piece is not a finding/);
+    expect(contract).toMatch(/being first, last or in the middle/);
+    // The specific failure seen: the opener example read as required text.
+    expect(contract).toMatch(/quoted examples are examples/);
+    expect(contract).toMatch(/If the only thing wrong with a line is its position, there is no finding/);
+  });
+
+  it("keeps structure one input rather than the verdict", () => {
+    expect(contract).toMatch(/Structure is one input and never the whole verdict/);
+    expect(contract).toMatch(/clean on the mechanics, it passes, whatever shape it is in/);
+  });
+
+  it("puts those three before the rest, because they decide what a finding is", () => {
+    const i = contract.indexOf("Judge the mechanics");
+    const j = contract.indexOf("Return the lines that matter");
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(j).toBeGreaterThan(i);
+  });
+
+  it("does not let a 'why' blame the line's place", () => {
+    expect(contract).toMatch(/never that the line is in the wrong place/);
+  });
+
+  it("is reachable: the rules are in the task the judge actually runs", () => {
+    expect(tasks).toMatch(/export const voiceJudge/);
+    expect(voiceJudge.key).toBe("voice_judge");
+  });
+});
+
+describe("an opener example is an example, not a line to reuse", () => {
+  const ctx = readFileSync("src/lib/voice/context.ts", "utf8");
+
+  it("says so on the closers too, which carried no warning at all", () => {
+    expect(ctx).toMatch(/Opens with moves like these[\s\S]{0,160}never a line to reuse or require/);
+    expect(ctx).toMatch(/Closes with moves like these[\s\S]{0,160}not a line to reuse or require/);
+  });
+
+  it("marks the quote as an example where it is printed", () => {
+    // Both lists print `pattern — e.g. "example"`. Without the e.g. the model
+    // read the quote as the line it had to find.
+    expect([...ctx.matchAll(/\$\{o\.pattern\} — e\.g\. /g)]).toHaveLength(1);
+    expect([...ctx.matchAll(/\$\{cl\.pattern\} — e\.g\. /g)]).toHaveLength(1);
+  });
+
+  it("calls the body arc a tendency rather than an order", () => {
+    expect(ctx).toMatch(/A piece often moves/);
+    expect(ctx).toMatch(/not an order a piece has to follow/);
   });
 });

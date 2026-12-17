@@ -196,6 +196,34 @@ failed draft now reports server-side; it used to leave a `200` and nothing else.
 
 ---
 
+## 4e. The judge reads the mechanics, not the shape (T4)
+
+Two scripts, both safe to run — text only, no image spend.
+
+```powershell
+npm run judge:structure -- 9349f662-2087-406f-a1c1-37ae8105e55d
+```
+
+The same sentences put to the judge twice, in two arrangements.
+
+**Expect:** no finding mentioning an "opening pattern", a "closing pattern" or
+a "required opening statement". Before 17 December a third of them did, and
+they followed the position: move the ask above the story and the complaint
+moved onto a sentence that had been fine a moment earlier.
+
+```powershell
+npm run judge:mechanics -- 9349f662-2087-406f-a1c1-37ae8105e55d 3
+```
+
+Two drafts against Richa Arora's measured fingerprint: one written the way she
+writes but breaking her arc, one following her arc in someone else's hand.
+
+**Expect:** `findings about where a line sits, rather than what it says: 0`,
+and the arc-breaking draft drawing far fewer findings than the well-shaped
+one. The totals wobble run to run — that is the model. The zero does not.
+
+---
+
 ## 5. The renderer and exports (part of T4's block)
 
 In a workspace with visuals, go to **Export** and press **Make the files here**.
@@ -276,10 +304,10 @@ not started:
 | **T9** | Onboarding builds the whole core | Blocked on T7 and T8 |
 | **T11** | Operating rules as product rules | Not started |
 
-**T4's open half** is the real one to know about: the judge is still weighted
-toward structure rather than mechanics, `[NEEDS: …]` gap markers do not exist,
-the five questions are not shown to anyone, and the gate does not yet *stop* a
-piece that fails — it reports.
+**T4's open half**, now smaller: the judge rebalance is done (section 4e
+above). Still open there — `[NEEDS: …]` gap markers do not exist, the five
+questions are not shown to anyone, the gate reports rather than *stops*, and
+`canReturnAgain`/`handOver` are written and tested but not wired to a screen.
 
 **T8's last box is a conversation, not code:** re-share the brain modelling with
 Sahil for alignment before building further on it.

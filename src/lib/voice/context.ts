@@ -96,19 +96,24 @@ export function mechanicsLines(pack: VoicePack): string[] {
   if (initials.length)
     out.push(`Starts sentences with ${initials.map((w) => `"${w.word}"`).join(", ")} more than most people do.`);
 
+  // The quoted line is one they wrote, shown so the MOVE is recognisable. It
+  // was being read as a line that must appear: asked to check a draft, the
+  // judge reported it "does not start with the required opening statement"
+  // and named the example (17 December). Both lists now say what the quote is,
+  // because only the opens list carried the warning and neither said it twice.
   const openers = (m.openers?.value ?? []).slice(0, OPENERS_MAX);
   if (openers.length) {
-    out.push("Opens like this (patterns, not text to reuse):");
-    openers.forEach((o) => out.push(`  · ${o.pattern} — "${o.example}"`));
+    out.push("Opens with moves like these. The quote is one example of the move from their own writing, never a line to reuse or require:");
+    openers.forEach((o) => out.push(`  · ${o.pattern} — e.g. "${o.example}"`));
   }
 
   const closers = (m.closers?.value ?? []).slice(0, CLOSERS_MAX);
   if (closers.length) {
-    out.push("Closes like this:");
-    closers.forEach((cl) => out.push(`  · ${cl.pattern} — "${cl.example}"`));
+    out.push("Closes with moves like these. Again the quote is an example of the move, not a line to reuse or require:");
+    closers.forEach((cl) => out.push(`  · ${cl.pattern} — e.g. "${cl.example}"`));
   }
 
-  if (m.bodyArc?.value) out.push(`A piece usually moves: ${m.bodyArc.value}`);
+  if (m.bodyArc?.value) out.push(`A piece often moves: ${m.bodyArc.value}. This is a tendency in their writing, not an order a piece has to follow.`);
 
   const lex = (m.lexicon?.value ?? []).slice(0, LEXICON_MAX);
   if (lex.length) out.push(`Words they reach for: ${lex.join(", ")}.`);

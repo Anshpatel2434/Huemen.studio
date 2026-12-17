@@ -27,7 +27,9 @@
     "pipeline:select": "tsx --tsconfig tsconfig.smoke.json scripts/pipeline-select.ts",
     "pipeline:ship": "tsx --tsconfig tsconfig.smoke.json scripts/pipeline-ship.ts",
     "format:smoke": "tsx --tsconfig tsconfig.smoke.json scripts/format-smoke.ts",
-    "prompt:size": "tsx --tsconfig tsconfig.smoke.json scripts/prompt-size.ts"
+    "prompt:size": "tsx --tsconfig tsconfig.smoke.json scripts/prompt-size.ts",
+    "judge:structure": "tsx --tsconfig tsconfig.smoke.json scripts/judge-structure.ts",
+    "judge:mechanics": "tsx --tsconfig tsconfig.smoke.json scripts/judge-mechanics.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",

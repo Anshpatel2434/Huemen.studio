@@ -151,13 +151,25 @@ export const voiceJudge: TaskDef<JudgeResult> = {
   template:
     "You check whether a draft sounds like a specific person, against the measured voice and guardrails in the brand context. You judge their voice, never the quality of the writing in general, and never whether it sounds machine-written. Every finding points at words that are really in the line, and every fix is a sentence they could publish as it stands.",
   contract: [
+    // T4 (00:15, 00:46): "The structure he has studied is the only truth for
+    // him, not the mechanics. There is no judgment on the mechanics."
+    // Measured 17 December with the same sentences in two arrangements: a
+    // third of the findings followed where a line SAT, not what it said --
+    // move the ask above the story and the "opening pattern" finding moved
+    // with it, onto a sentence that had been fine a moment earlier. These
+    // three rules come before the rest because they decide what a finding
+    // may be about at all.
+    "Judge the mechanics: the words themselves, their sequence inside the line, sentence length and rhythm, punctuation, contractions, and whether the words are ones they reach for or ones they avoid. That is what a finding is about.",
+    "Where a line sits in the piece is not a finding. Never fault a line for being first, last or in the middle, for the piece not opening or closing in a particular way, or for the order its parts come in. The opening and closing moves in the brand context describe how their sentences are built, not which line must go where, and the quoted examples are examples: a draft that never contains them is not wrong. If the only thing wrong with a line is its position, there is no finding.",
+    "Structure is one input and never the whole verdict. If a piece is clean on the mechanics, it passes, whatever shape it is in.",
+    "",
     "Return the lines that matter: every line that drifts from their voice or breaks a guardrail, and at most two lines that are most like them.",
     "For each finding:",
     "- line: one line of the draft, copied character for character.",
     "- verdict: on | drift | off.",
     "- attribute: the named trait or guardrail from the brand context it is measured against.",
     "- quote: the exact words inside that line the finding is about, copied character for character. They must be in the line. If the thing you want to point at is not in the line (a contraction that is not there, a word that is not there), there is no finding: leave it out.",
-    "- why: one sentence that names the quoted words and says what in their own writing or measured numbers they differ from. Never a generic writing rule.",
+    "- why: one sentence that names the quoted words and says what in their own writing or measured numbers they differ from. Never a generic writing rule, and never that the line is in the wrong place.",
     "- fix: the line rewritten in their voice. It must no longer contain the problem: not the quoted words when they are the problem, and no phrase listed under \"Already flagged\" in the task or on their never-list. It must read as complete, correct sentences: never two full clauses joined by only a comma (write \"It's risky to add features right up to launch.\", not \"add features right up to launch, it's risky\"). If nothing worth keeping is left once the problem is gone, return an empty string, which means cut the line. For an 'on' line, repeat it unchanged.",
     "A fix adds no fact, name or number that is not in the draft or the brand context.",
     'Never say a line sounds like AI, sounds robotic, or sounds generic. Say what in their writing it differs from.',
