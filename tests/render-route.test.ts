@@ -152,3 +152,51 @@ describe("the render session", () => {
     }
   });
 });
+
+describe("keeping the file", () => {
+  const SRC = "src/lib/data/renders.ts";
+
+  it("fills in the visual's own row rather than making a new asset", () => {
+    const src = readFileSync(SRC, "utf8");
+    // The design is the thing with history; the file is derived from it, so a
+    // second render replaces the file instead of making a version.
+    expect(src).toMatch(/UPDATE image_assets/);
+    expect(src).not.toMatch(/INSERT INTO image_assets/);
+    expect(src).toMatch(/kind = \$6/);
+  });
+
+  it("maps each artboard to the row it is stored as", () => {
+    const src = readFileSync(SRC, "utf8");
+    for (const pair of ["post: \"single\"", "quote: \"quote_card\"", "carousel: \"carousel_frame\""]) {
+      expect(src).toContain(pair);
+    }
+  });
+
+  it("keeps the file under the tenant's own prefix", () => {
+    // Storage keys are tenant-prefixed (INV-1): a signed link to one cannot
+    // be walked sideways into another workspace's renders.
+    expect(readFileSync(SRC, "utf8")).toMatch(/tenantKey\(scope\.tenantId, "renders"/);
+  });
+
+  it("logs a render as a render, never as an image", () => {
+    const src = readFileSync(SRC, "utf8");
+    // A render costs CPU, not credits. Logging it as 'image' would put it
+    // beside paid calls and misreport what was spent.
+    expect(src).not.toMatch(/kind: "image"/);
+    expect((src.match(/kind: "render"/g) ?? []).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("writes a log line whether it worked or not", () => {
+    const src = readFileSync(SRC, "utf8");
+    expect(src).toMatch(/status: "ok"/);
+    expect(src).toMatch(/const fail = async/);
+    expect(src).toMatch(/error: message/);
+  });
+
+  it("never hands the browser a size it cannot read", () => {
+    // A NaN width comes back as 'Failed to deserialize params.width', which
+    // tells a caller nothing. Measured, not guessed: it happened.
+    const src = readFileSync("src/lib/visual/render.ts", "utf8");
+    expect(src).toMatch(/Number\.isFinite\(v\) && v > 0/);
+  });
+});

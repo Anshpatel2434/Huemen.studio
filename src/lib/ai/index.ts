@@ -158,10 +158,17 @@ function resolveEffort(env: Env, route: TextRoute): Effort | undefined {
   return route === "cheap" ? env.AI_TEXT_EFFORT_CHEAP : env.AI_TEXT_EFFORT_STRONG;
 }
 
-async function logGeneration(
+/**
+ * One row for one piece of work, before it returns. Exported because the
+ * renderer (lib/visual/render) is work the product does on a tenant's behalf
+ * and belongs in the same audit trail, even though no model is called — which
+ * is exactly why `render` is its own kind rather than `image`: a reader asking
+ * what was spent must not mistake a browser render for a paid image call.
+ */
+export async function logGeneration(
   scope: SessionScope,
   row: {
-    kind: "text" | "image";
+    kind: "text" | "image" | "render";
     model: string;
     tokensIn?: number;
     tokensOut?: number;

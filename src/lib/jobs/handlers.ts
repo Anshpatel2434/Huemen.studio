@@ -17,6 +17,7 @@ import { checkProject } from "@/lib/data/check";
 import { unlockStage } from "@/lib/data/projects";
 import { getProject, type ProjectScope } from "@/lib/data/projects";
 import { currentPictureId, cutOutPicture, drawPicture, madeSince, PictureError, resizePicture, type PictureRun } from "@/lib/data/pictures";
+import { renderVisual } from "@/lib/data/renders";
 import { userMessage } from "@/lib/ai/errors";
 import { applyPictureComment, CommentError, failWaitingComments, finishComment } from "@/lib/data/visual-comments";
 import { ARTBOARDS, type ArtboardKind } from "@/lib/visual/design";
@@ -44,6 +45,28 @@ export interface PillarDraftsProgress {
 }
 
 /** One drafted piece per pillar, each its own project (the client's rule: one output per project). */
+/**
+ * Render one visual to a file, with nobody watching.
+ *
+ * Idempotent on purpose: a lease that ran out after the file was written must
+ * not render a second time. The file is derived from the design, so a repeat
+ * is wasteful rather than wrong — but a render costs seconds of a browser, and
+ * a queue that repeats them under load is a queue that falls behind.
+ */
+const visualRender: JobHandler = async ({ scope, payload, progress, save }) => {
+  if (typeof progress.assetId === "string") return { done: true, result: { assetId: progress.assetId } };
+  const ps = await projectOf(scope, payload);
+  const out = await renderVisual(ps, {
+    contentItemId: String(payload.contentItemId ?? ""),
+    artboard: artboardOf(payload.artboard),
+    width: typeof payload.width === "number" ? payload.width : undefined,
+    height: typeof payload.height === "number" ? payload.height : undefined,
+    frame: typeof payload.frame === "number" ? payload.frame : undefined,
+  });
+  await save({ assetId: out.assetId });
+  return { done: true, result: out };
+};
+
 const pillarDrafts: JobHandler = async ({ scope, payload, progress, save, deadline }) => {
   const format = typeof payload.format === "string" ? payload.format : "linkedin_post";
   let items = (progress as Partial<PillarDraftsProgress>).items;
@@ -288,6 +311,7 @@ const pictureCutout: JobHandler = async ({ scope, payload, progress, save }) => 
 };
 
 export const JOB_HANDLERS = {
+  visual_render: visualRender,
   pillar_drafts: pillarDrafts,
   calendar_plan: calendarPlan,
   picture_generate: pictureGenerate,

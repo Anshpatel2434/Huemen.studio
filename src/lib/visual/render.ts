@@ -107,11 +107,19 @@ export async function renderArtboard(req: RenderRequest): Promise<Rendered> {
   const exe = browserPath();
   if (!exe) throw new NoBrowser();
 
+  // A size that is not a whole positive number never reaches the browser: it
+  // comes back as an unreadable protocol error ("Failed to deserialize
+  // params.width") rather than anything a caller could act on.
+  const px = (v: number | undefined): number | undefined =>
+    typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : undefined;
+  const width = px(req.width);
+  const height = px(req.height);
+
   const started = Date.now();
   const env = getEnv();
   const base = env.APP_URL.replace(/\/+$/, "");
   const url = base + renderUrl(req.tenantId, req.projectId, {
-    item: req.itemId, kind: req.kind, w: req.width, h: req.height, frame: req.frame,
+    item: req.itemId, kind: req.kind, w: width, h: height, frame: px(req.frame) ?? req.frame,
   });
 
   const { launch } = await import("puppeteer-core");
@@ -132,7 +140,7 @@ export async function renderArtboard(req: RenderRequest): Promise<Rendered> {
     await page.setCookie({ ...cookie, domain: hostname, path: "/", httpOnly: true, secure: base.startsWith("https:") });
 
     // Big enough that nothing is clipped; the screenshot is of the frame, not the page.
-    await page.setViewport({ width: Math.min(2000, (req.width ?? 1080) + 40), height: 1200, deviceScaleFactor: 1 });
+    await page.setViewport({ width: Math.min(2000, (width ?? 1080) + 40), height: 1200, deviceScaleFactor: 1 });
     const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: READY_TIMEOUT_MS });
     if (res && res.status() >= 400) throw new Error(`The artboard page answered ${res.status()}. The piece may not be this workspace's.`);
 
