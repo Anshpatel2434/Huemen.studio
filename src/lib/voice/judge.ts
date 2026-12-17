@@ -18,7 +18,8 @@
  * under "On brand", the same way a must-fix finding from the code does.
  */
 import type { JudgeResult, LineFinding } from "@/lib/ai/tasks";
-import { QUESTIONS, QUESTION_TEXT, type Answer, type QuestionKey } from "@/lib/ai/tasks";
+import { type Answer } from "@/lib/ai/tasks";
+import { QUESTIONS, QUESTION_TEXT, type QuestionKey } from "@/lib/voice/five-questions";
 import { type VoiceIssue } from "./check";
 import { ANTI_AI_PHRASES } from "./platforms";
 import { CLAIM_MESSAGE, unsupportedClaims, type UnsupportedClaim } from "./facts";

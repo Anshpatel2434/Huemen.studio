@@ -21,6 +21,7 @@ import type { ProjectScope } from "@/lib/data/projects";
 import { checkText } from "@/lib/data/check";
 import { updateContent } from "@/lib/data/content";
 import type { StageRecord } from "./stages";
+import { putStage } from "./record";
 
 export interface ShipRefusal {
   shipped: false;
@@ -62,7 +63,7 @@ export async function shipPiece(scope: ProjectScope, itemId: string): Promise<Sh
     .map((i) => ({ excerpt: i.excerpt ?? "", message: i.message }));
 
   if (claims.length) {
-    await append(scope, itemId, piece.pipeline, {
+    await putStage(scope, itemId, piece.pipeline, {
       stage: "ship",
       note: `Held: ${claims.length} claim${claims.length > 1 ? "s" : ""} nothing on file supports.`,
       stopped: true,
@@ -86,18 +87,9 @@ export async function shipPiece(scope: ProjectScope, itemId: string): Promise<Sh
     status: "approved",
   });
   const note = "Shipped. The facts check passed.";
-  await append(scope, itemId, piece.pipeline, { stage: "ship", note });
+  await putStage(scope, itemId, piece.pipeline, { stage: "ship", note });
   return { shipped: true, note };
 }
 
 /** The ship stage joins the record rather than replacing it; a held piece keeps its history. */
-async function append(scope: ProjectScope, itemId: string, existing: StageRecord[] | null, stage: StageRecord): Promise<void> {
-  const stages = [...(existing ?? []).filter((s) => s.stage !== "ship"), stage];
-  await withTenantSession(scope, async (c) => {
-    await c.query(`UPDATE content_items SET pipeline = $2::jsonb WHERE id = $1 AND project_id = $3`, [
-      itemId,
-      JSON.stringify(stages),
-      scope.projectId,
-    ]);
-  });
-}
+

@@ -167,7 +167,31 @@ stage records *"Brand context only: his brain has no card for this format"*
 rather than claiming a card it did not load, and the brain loader reports the
 missing card as a gap inside the prompt. See [`format-map.md`](format-map.md).
 
-**judge** runs the voice judge; **ship**
+**judge** puts the five questions to a finished piece
+([`lib/pipeline/judge`](../src/lib/pipeline/judge.ts)) — is it true, is it safe
+to publish, is it theirs, is it worth a stranger's time, does it fit the
+format. It is **asked, never automatic**: a model call happens when a person
+presses the button, not on every render. The model's answers go through
+`vetAnswers` ([`lib/voice/judge`](../src/lib/voice/judge.ts)) before anyone
+sees them — evidence must be quoted from the piece, a no must name a change,
+and a no on *true* marks the rest unasked, because a piece that is not true
+yet is not checked for voice. The vetted answers are written onto
+`content_items.pipeline` as the judge stage, so the screen reads them back off
+the piece rather than holding them in the browser across a revalidation.
+
+They are **dropped whenever the piece's copy changes**, in the same statement
+as the write, through both paths (`updateContent` and `patchContent`). The
+answers quote the draft — "delete this sentence", with the sentence — so a
+verdict that outlives the words it was about is worse than none: a person
+fixes the fault and is still told it is there. A pillar move is not a copy
+change and keeps them.
+
+Writing a stage goes through `putStage`
+([`lib/pipeline/record`](../src/lib/pipeline/record.ts)), shared by the judge
+and the ship gate, which replaces the same stage and re-sorts by `STAGES`
+order — so a judge run after a hold cannot sit below the ship stage.
+
+**ship**
 ([`lib/pipeline/ship`](../src/lib/pipeline/ship.ts)) runs the facts check and
 is a gate. Voice findings are shown, facts findings refuse: drift is theirs to
 accept, an unsupported claim published under their name is not. The check is

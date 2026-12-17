@@ -78,6 +78,36 @@ export interface StageRecord {
    * the person looks for it.
    */
   claims?: { excerpt: string; message: string }[];
+  /**
+   * The five questions, as answered and vetted (lib/voice/judge vetAnswers).
+   *
+   * On the record for the same reason as `claims`: the answers are the
+   * reason a piece is or is not ready, and a reason that lives only in the
+   * browser is gone the moment the page revalidates. Kept as data, not as a
+   * rendered sentence, so the screen can show the quote, the brain line and
+   * the named change rather than a summary of them.
+   */
+  answers?: JudgeAnswer[];
+}
+
+/**
+ * One answer, flattened for storage.
+ *
+ * Mirrors `VettedAnswer` (lib/voice/judge) rather than importing it, because
+ * this module is pure and shared with the client: it must not pull in the
+ * judge, which pulls in the model layer.
+ */
+export interface JudgeAnswer {
+  question: string;
+  answer: "yes" | "no" | "cannot_judge";
+  fromPiece: string;
+  fromBrain: string;
+  because: string;
+  change: string;
+  /** The answer was demoted because its quote was not in the piece. */
+  evidenceMissing?: boolean;
+  /** Not asked: the piece failed "true", and an untrue piece is not checked for voice. */
+  notAsked?: boolean;
 }
 
 export interface RunRecord {

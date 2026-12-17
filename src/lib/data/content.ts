@@ -17,6 +17,7 @@ import { splitStreamed, STREAM_SEPARATOR } from "@/lib/ai/prompt";
 import { logger } from "@/lib/observability/log";
 import { resolveTemplate } from "@/lib/ai/templates";
 import { findPlaceholders, findViolations, formatByKey, formatIsDocument, pieceTaskLines, splitDraft } from "@/lib/content/formats";
+import type { JudgeAnswer } from "@/lib/pipeline/stages";
 import { isUuid, uuidOrNull } from "@/lib/content/ids";
 import { recordOpener } from "./voice-pack";
 import { groundingFor } from "./check";
@@ -64,10 +65,25 @@ export interface ContentItemView {
    * refresh and for whoever opens it next.
    */
   held: { excerpt: string; message: string }[];
+  /** The five questions as last answered on this piece; empty until asked. */
+  judged: JudgeAnswer[];
   history: ContentVariant[];
 }
 
 /** The claims the ship gate named, off the piece's own pipeline record. */
+/**
+ * The five questions as last answered, off the piece's own record.
+ *
+ * Read from the pipeline rather than kept in component state for the same
+ * reason the held claims are: the page revalidates after every save, and a
+ * verdict that lives only in the browser is gone the moment it matters.
+ */
+function judgedAnswers(pipeline: unknown): JudgeAnswer[] {
+  if (!Array.isArray(pipeline)) return [];
+  const judge = pipeline.find((s) => s && typeof s === "object" && (s as { stage?: string }).stage === "judge");
+  return (judge as { answers?: JudgeAnswer[] } | undefined)?.answers ?? [];
+}
+
 function heldClaims(pipeline: unknown): { excerpt: string; message: string }[] {
   if (!Array.isArray(pipeline)) return [];
   const ship = pipeline.find((s) => s && typeof s === "object" && (s as { stage?: string }).stage === "ship");
@@ -113,6 +129,7 @@ export async function listContent(scope: ProjectScope): Promise<ContentItemView[
         violations: findViolations(text, ctx.guardrails.dontWords),
         placeholders: findPlaceholders(text),
         held: heldClaims(r.pipeline),
+      judged: judgedAnswers(r.pipeline),
         history: gens
           .filter((g) => g.content_item_id === r.id)
           .map((g) => ({
@@ -563,7 +580,17 @@ export async function updateContent(
   patch = { ...patch, pillarId: uuidOrNull(patch.pillarId) };
   await withTenantSession(scope, async (c) => {
     const r = await c.query(
-      `UPDATE content_items SET hook=$1, body=$2, cta=$3, pillar_id=(SELECT id FROM pillars WHERE id = $4::uuid AND project_id IS NULL), status=$5
+      // The judge's answers come off the piece when its words change. They
+      // quote the draft -- "delete this sentence", with the sentence -- so a
+      // verdict that outlives the words it was about is worse than none: a
+      // person can fix the fault and still be told it is there. Seen 17
+      // December. Done in the same statement as the write, so there is no
+      // moment where the piece has new words and an old verdict.
+      `UPDATE content_items SET hook=$1, body=$2, cta=$3, pillar_id=(SELECT id FROM pillars WHERE id = $4::uuid AND project_id IS NULL), status=$5,
+              pipeline = CASE
+                WHEN hook IS NOT DISTINCT FROM $1 AND body IS NOT DISTINCT FROM $2 AND cta IS NOT DISTINCT FROM $3 THEN pipeline
+                ELSE (SELECT COALESCE(jsonb_agg(st), '[]'::jsonb) FROM jsonb_array_elements(COALESCE(pipeline, '[]'::jsonb)) AS st WHERE st->>'stage' <> 'judge')
+              END
         WHERE id=$6 AND project_id=$7
           AND ($8::boolean IS NOT TRUE OR (hook IS NOT DISTINCT FROM $9 AND body IS NOT DISTINCT FROM $10 AND cta IS NOT DISTINCT FROM $11))`,
       [patch.hook, patch.body, patch.cta, patch.pillarId, patch.status, itemId, scope.projectId,
@@ -617,7 +644,14 @@ export async function patchContent(
           body = COALESCE($2, body),
           cta  = COALESCE($3, cta),
           pillar_id = CASE WHEN $4 THEN $5::uuid ELSE pillar_id END,
-          status = CASE WHEN $6 THEN 'edited' ELSE status END
+          status = CASE WHEN $6 THEN 'edited' ELSE status END,
+          -- Same rule as updateContent: a verdict quoting words that are no
+          -- longer there is worse than no verdict. A pillar move is not a
+          -- copy change, so it keeps the answers.
+          pipeline = CASE
+            WHEN $6 THEN (SELECT COALESCE(jsonb_agg(st), '[]'::jsonb) FROM jsonb_array_elements(COALESCE(pipeline, '[]'::jsonb)) AS st WHERE st->>'stage' <> 'judge')
+            ELSE pipeline
+          END
         WHERE id = $7 AND project_id = $8
           AND ($5::uuid IS NULL OR EXISTS (SELECT 1 FROM pillars WHERE id = $5::uuid AND project_id IS NULL))`,
       [patch.hook ?? null, patch.body ?? null, patch.cta ?? null, movePillar, movePillar ? patch.pillarId ?? null : null, copyChanged, itemId, scope.projectId],

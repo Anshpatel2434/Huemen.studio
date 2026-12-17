@@ -205,3 +205,67 @@ describe("an opener example is an example, not a line to reuse", () => {
     expect(ctx).toMatch(/not an order a piece has to follow/);
   });
 });
+
+/**
+ * The five questions, on screen (T4's open box, 17 December).
+ *
+ * The machinery was written and tested in December and called by nothing. What
+ * is asserted here is the wiring: that the answers reach a screen, that they
+ * survive the refresh that follows, and that they do not outlive the words
+ * they quote.
+ */
+describe("the five questions reach a person", () => {
+  const stage = readFileSync("src/lib/pipeline/judge.ts", "utf8");
+  const board = readFileSync("src/app/w/[id]/p/[pid]/content/content-board.tsx", "utf8");
+  const content = readFileSync("src/lib/data/content.ts", "utf8");
+  const actions = readFileSync("src/app/w/[id]/p/[pid]/content/actions.ts", "utf8");
+
+  it("vets what the model said before anyone sees it", () => {
+    // The four rules are enforced in lib/voice/judge; the point here is that
+    // the stage runs them rather than storing the raw answers.
+    expect(stage).toMatch(/vetAnswers\(text, answers\)/);
+    expect(stage.indexOf("vetAnswers")).toBeLessThan(stage.indexOf("putStage"));
+  });
+
+  it("asks through the one context builder, on the check task", () => {
+    expect(stage).toMatch(/loadBrandContext\(scope, "en", piece\.channel, "check"\)/);
+  });
+
+  it("writes the answers onto the piece, not back to the browser alone", () => {
+    expect(stage).toMatch(/stage: "judge"/);
+    expect(stage).toMatch(/answers: vetted\.map/);
+    expect(content).toMatch(/function judgedAnswers/);
+    expect(content).toMatch(/judged: judgedAnswers\(r\.pipeline\)/);
+  });
+
+  it("is asked by a person, never automatically", () => {
+    // A model call on every render is a bill nobody agreed to.
+    expect(actions).toMatch(/export async function judgeContentAction/);
+    expect(board).toMatch(/onAsk=\{\(\) => run\("judge"/);
+  });
+
+  it("shows the evidence, because an answer without it is not an answer", () => {
+    expect(board).toMatch(/\{a\.fromPiece\}/);
+    expect(board).toMatch(/Held against: \{a\.fromBrain\}/);
+    expect(board).toMatch(/Change: \{a\.change\}/);
+  });
+
+  it("does not print a brain line against a question that was never asked", () => {
+    // What is on a notAsked answer is what the model said before it was set
+    // aside: shown, it reads as a verdict that was never reached.
+    expect(board).toMatch(/\{a\.fromBrain && !a\.notAsked &&/);
+  });
+
+  it("drops the answers when the words they quote change", () => {
+    // Both write paths: the edit panel and the canvas.
+    const dropped = [...content.matchAll(/st->>'stage' <> 'judge'/g)];
+    expect(dropped).toHaveLength(2);
+    // And only on a copy change -- moving a piece between pillars is not one.
+    expect(content).toMatch(/WHEN \$6 THEN \(SELECT COALESCE\(jsonb_agg\(st\)/);
+  });
+
+  it("keeps the stages in the pipeline's own order, not the order they were written", () => {
+    const record = readFileSync("src/lib/pipeline/record.ts", "utf8");
+    expect(record).toMatch(/STAGES\.indexOf\(a\.stage\) - STAGES\.indexOf\(b\.stage\)/);
+  });
+});

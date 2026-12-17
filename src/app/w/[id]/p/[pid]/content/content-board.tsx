@@ -15,7 +15,9 @@ import { slidesOf } from "@/lib/visual/slides";
 import { previewFrameOf } from "./preview-frame";
 import { currentVersionId, typedByPerson, versionLabel } from "@/lib/content/history";
 import type { ContentItemView } from "@/lib/data/content";
-import { askRewriteAction, deleteContentAction, saveContentAction, steerAction, applyVariantAction, patchContentAction } from "./actions";
+import { QUESTION_TEXT, type QuestionKey } from "@/lib/voice/five-questions";
+import type { JudgeAnswer } from "@/lib/pipeline/stages";
+import { askRewriteAction, deleteContentAction, saveContentAction, steerAction, applyVariantAction, patchContentAction, judgeContentAction } from "./actions";
 import { Select } from "@/components/select";
 import { guardedLeave, hasUnsavedChanges, unsavedKey, useUnsavedChanges } from "@/components/unsaved-guard";
 
@@ -423,6 +425,96 @@ function Marked({ text, words }: { text: string; words: string[] }) {
   return <>{text.split(re).map((part, i) => (ws.some((w) => w.toLowerCase() === part.toLowerCase()) ? <mark key={i} className="bg-accent-soft text-accent-ink rounded-xs px-0.5">{part}</mark> : <span key={i}>{part}</span>))}</>;
 }
 
+/** "3 of 5" for the tab, so it says what happened without being opened. */
+function judgeTally(answers: JudgeAnswer[]): string {
+  const no = answers.filter((a) => a.answer === "no").length;
+  if (no) return `${no} no`;
+  const cannot = answers.filter((a) => a.answer === "cannot_judge").length;
+  return cannot ? `${answers.length - cannot}/${answers.length}` : "pass";
+}
+
+const ANSWER_TONE: Record<string, "dark" | "accent" | "neutral"> = { yes: "dark", no: "accent", cannot_judge: "neutral" };
+const ANSWER_WORD: Record<string, string> = { yes: "Yes", no: "No", cannot_judge: "Can't say" };
+
+/**
+ * The five questions, as his file asks them (02-judge/the-judge.md).
+ *
+ * Shown as answers with their evidence attached, never as a score: "You never
+ * give a score, never rank the piece". Each one says what in the piece it is
+ * about, what in their brain it was held against, and -- for a no -- the
+ * change, named. A question that could not be judged says what is missing
+ * rather than guessing a yes.
+ */
+function FiveQuestions({ answers, busy, disabled, dirty, onAsk }: {
+  answers: JudgeAnswer[]; busy: boolean; disabled: boolean; dirty: boolean; onAsk: () => void;
+}) {
+  const noes = answers.filter((a) => a.answer === "no").length;
+  return (
+    <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+      <div className="flex items-start gap-2">
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium">The five questions</p>
+          <p className="text-xs text-ink-muted mt-0.5">
+            {answers.length
+              ? noes
+                ? `${noes} came back no. Each one names the change.`
+                : "Nothing outstanding."
+              : "Not asked yet. One model call, when you want it."}
+          </p>
+        </div>
+        <button
+          onClick={onAsk}
+          disabled={disabled || busy}
+          className={`${btnClass("secondary")} shrink-0 disabled:opacity-50`}
+        >
+          {busy ? <AgentDots /> : answers.length ? "Ask again" : "Ask"}
+        </button>
+      </div>
+
+      {/* A verdict on words that have since been edited is a verdict on nothing. */}
+      {dirty && (
+        <p className="text-xs text-ink-muted border border-hairline rounded-md px-3 py-2">
+          Save your changes first. The answers are about the words on the piece, not the ones in the boxes.
+        </p>
+      )}
+
+      {answers.length === 0 ? (
+        <p className="text-xs text-ink-faint">
+          Is it true? Is it safe to publish? Is it theirs? Is it worth a stranger&apos;s time? Does it fit the format?
+        </p>
+      ) : (
+        answers.map((a) => (
+          <div key={a.question} className="border border-hairline rounded-md p-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium flex-1 min-w-0">{QUESTION_TEXT[a.question as QuestionKey] ?? a.question}</span>
+              <Badge tone={ANSWER_TONE[a.answer] ?? "neutral"}>{ANSWER_WORD[a.answer] ?? a.answer}</Badge>
+            </div>
+            <p className="text-xs text-ink-muted mt-1.5">{a.because}</p>
+            {/* His rule: an answer without evidence is not an answer. So the
+                evidence is shown, not summarised away. */}
+            {a.fromPiece && (
+              <p className="text-xs mt-2 pl-2.5 border-l-2 border-hairline italic">&ldquo;{a.fromPiece}&rdquo;</p>
+            )}
+            {/* A question that was never asked has no line it was held
+                against: what is on the answer is what the model said before
+                it was set aside, and showing it reads as a verdict that was
+                never reached. Its `because` already says why it is blank. */}
+            {a.fromBrain && !a.notAsked && (
+              <p className="text-[0.7rem] text-ink-faint mt-1.5">Held against: {a.fromBrain}</p>
+            )}
+            {a.change && (
+              <p className="text-xs font-medium text-accent-ink mt-2">Change: {a.change}</p>
+            )}
+            {a.evidenceMissing && (
+              <p className="text-[0.7rem] text-ink-faint mt-1.5">The quote it gave was not in the piece, so the answer does not stand.</p>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
 function Inspector({ tenantId, projectId, item, pillars, dontWords, showTemplate, onClose, onDelete }: {
   tenantId: string; projectId: string; item: ContentItemView; pillars: { id: string; name: string }[]; dontWords: string[]; showTemplate: boolean; onClose: () => void; onDelete: () => void;
 }) {
@@ -435,7 +527,7 @@ function Inspector({ tenantId, projectId, item, pillars, dontWords, showTemplate
   const [pillarId, setPillarId] = useState(item.pillarId ?? "");
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
-  const [tab, setTab] = useState<"edit" | "history">("edit");
+  const [tab, setTab] = useState<"edit" | "judge" | "history">("edit");
 
   const liveViolations = findViolations(`${hook}\n${body}\n${cta}`, dontWords);
   // Found in code, as you type: a placeholder must never be approved by accident.
@@ -522,7 +614,13 @@ function Inspector({ tenantId, projectId, item, pillars, dontWords, showTemplate
           label="Panel view"
           value={tab}
           onChange={setTab}
-          items={[{ value: "edit", label: "Edit" }, { value: "history", label: `History · ${item.history.length}` }]}
+          items={[
+            { value: "edit", label: "Edit" },
+            // Counted when there is something to count, so the tab says
+            // whether it has been asked without being opened.
+            { value: "judge", label: item.judged.length ? `Judge · ${judgeTally(item.judged)}` : "Judge" },
+            { value: "history", label: `History · ${item.history.length}` },
+          ]}
         />
         <IconButton label="Close" onClick={onClose}><X size={17} /></IconButton>
       </div>
@@ -575,6 +673,17 @@ function Inspector({ tenantId, projectId, item, pillars, dontWords, showTemplate
             Last changed {new Date(item.updatedAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
           </p>
         </div>
+      ) : tab === "judge" ? (
+        <FiveQuestions
+          answers={item.judged}
+          busy={busy === "judge"}
+          disabled={pending || dirty}
+          dirty={dirty}
+          onAsk={() => run("judge", async () => {
+            const r = await judgeContentAction(tenantId, projectId, item.id);
+            return r.error ? { error: r.error } : {};
+          }, "The five questions are answered")}
+        />
       ) : (
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2.5">
           {item.history.slice().reverse().map((g) => (

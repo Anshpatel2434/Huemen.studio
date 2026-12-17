@@ -338,6 +338,9 @@ const P = (t: Target, rest = "") => `/w/${t.tenantId}/p/${t.projectId}${rest}`;
   on(f, content, "checkContentItemAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId), { ok: returns((v) => ["pass", "fail"].includes((v as { gate?: string }).gate ?? "")) });
   on(f, content, "draftAction", (fn, t) => fn(t.tenantId, t.projectId, { format: "linkedin_post", topic: "Quotes", pillarId: t.pillarId }));
   on(f, content, "steerAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId, "shorter"));
+  // The five questions read the piece and write a judge stage onto it, so
+  // aimed at another tenant's piece it must find nothing to judge.
+  on(f, content, "judgeContentAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId));
   on(f, content, "applyVariantAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId, t.generationId));
   on(f, content, "saveContentAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId, { hook: "Saved hook", body: "Saved body", cta: "Saved cta", pillarId: t.pillarId, status: "edited" }));
   on(f, content, "patchContentAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId, { cta: "Patched cta" }));

@@ -20,6 +20,7 @@ import { coWrite, ownDraft } from "@/lib/data/create";
 import { userMessage } from "@/lib/ai/errors";
 import type { ProjectScope } from "@/lib/data/projects";
 import { formatByKey } from "@/lib/content/formats";
+import { askTheJudge } from "@/lib/pipeline/judge";
 import type { VoiceIssue, GateResult } from "@/lib/voice/check";
 
 export interface BrandCheckResult { gate: GateResult; issues: VoiceIssue[] }
@@ -86,6 +87,27 @@ export async function draftAction(tenantId: string, projectId: string, input: { 
   await unlockStage(scope, "content").catch(() => undefined); // only moves on from Pillars
   await settle(scope, tenantId, projectId);
   return id;
+}
+
+/**
+ * Put the five questions to a piece (02-judge/the-judge.md).
+ *
+ * Asked, never automatic: it is a model call, and a person pressing a button
+ * is the one moment we know they want one. The answers go on the piece, so
+ * the screen reads them back off it after the refresh rather than holding
+ * them in the browser.
+ */
+export async function judgeContentAction(tenantId: string, projectId: string, itemId: string): Promise<{ error?: string; note?: string; passed?: boolean }> {
+  const scope = await actionProjectScope(tenantId, projectId);
+  let out;
+  try {
+    out = await askTheJudge(scope, itemId);
+  } catch (e) {
+    return { error: userMessage(e) };
+  }
+  if ("error" in out) return { error: out.error };
+  refresh(tenantId, projectId);
+  return { note: out.note, passed: out.passed };
 }
 
 /** A refusal (monthly cap, rate limit, provider) comes back as words to show; a thrown message never reaches the browser in production. */

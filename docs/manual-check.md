@@ -222,6 +222,39 @@ writes but breaking her arc, one following her arc in someone else's hand.
 and the arc-breaking draft drawing far fewer findings than the well-shaped
 one. The totals wobble run to run — that is the model. The zero does not.
 
+## 4f. The five questions, on screen (T4)
+
+In the studio, open any piece in the right-hand panel. There is a third tab
+beside **Edit** and **History**: **Judge**.
+
+Press **Ask**. One model call, text only — no image spend. It takes a few
+seconds.
+
+**Expect:** five questions, each with a verdict (Yes / No / Can't say), a
+sentence saying why, the line from the piece it is about in quotes, and the
+line from the brain it was held against. No score anywhere — that is his rule,
+not an omission.
+
+**Then try it on something untrue.** Edit the body to add a claim the brand
+context cannot back — a named award, a client count, a percentage. Save, then
+Ask again.
+
+**Expect:** *Is it true?* comes back **No**, quoting the invented sentence, and
+naming the change (*"delete this sentence"*). The four questions below it read
+**Can't say**, with *"Not asked: the piece is not true yet, and a piece that is
+not true is not checked for voice."* That is his third rule, visible.
+
+**Then fix it and look again.** Delete the invented sentence and Save.
+
+**Expect:** the Judge tab goes back to plain "Judge" and the answers are gone.
+A verdict that quotes words you have just deleted is worse than no verdict, so
+editing the copy clears it. Moving the piece to another pillar does *not* —
+that is not a change to the words.
+
+**What is not built yet:** the gate still *reports*. A piece that fails the
+five questions can still be approved. His rule is that it should not be, and
+that is the next piece of work on T4.
+
 ---
 
 ## 5. The renderer and exports (part of T4's block)
@@ -304,10 +337,11 @@ not started:
 | **T9** | Onboarding builds the whole core | Blocked on T7 and T8 |
 | **T11** | Operating rules as product rules | Not started |
 
-**T4's open half**, now smaller: the judge rebalance is done (section 4e
-above). Still open there — `[NEEDS: …]` gap markers do not exist, the five
-questions are not shown to anyone, the gate reports rather than *stops*, and
-`canReturnAgain`/`handOver` are written and tested but not wired to a screen.
+**T4's open half**, smaller again: the judge rebalance is done (section 4e)
+and the five questions are on screen (section 4f). Still open there —
+`[NEEDS: …]` gap markers do not exist, the gate **reports rather than stops**
+(a failing piece can still be approved), and `canReturnAgain`/`handOver` are
+written and tested but wired to nothing.
 
 **T8's last box is a conversation, not code:** re-share the brain modelling with
 Sahil for alignment before building further on it.

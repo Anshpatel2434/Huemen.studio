@@ -155,6 +155,42 @@ describe("projects", () => {
     await patchContent(A2, item.id, { pillarId: foreign });
     expect((await listContent(A2)).find((c) => c.id === item.id)!.pillarId).toBe(sibling);
 
+    // The judge's answers quote the draft, so they come off it when the words
+    // change -- otherwise a person fixes the fault and is still told it is
+    // there (17 December). Written straight onto the row, because what is
+    // under test is the edit, not the asking.
+    const verdict = JSON.stringify([
+      { stage: "draft", note: "Written" },
+      { stage: "judge", note: "1 of the five came back no.", answers: [{ question: "true", answer: "no", fromPiece: "a claim", fromBrain: "not on file", because: "not backed", change: "delete it" }] },
+    ]);
+    const pipelineOf = async (scope: ProjectScope, id: string) =>
+      withTenantSession(scope, async (c) =>
+        (await c.query<{ stages: string[] }>(
+          "SELECT COALESCE(ARRAY(SELECT s->>'stage' FROM jsonb_array_elements(pipeline) s), '{}') AS stages FROM content_items WHERE id = $1", [id],
+        )).rows[0]?.stages ?? [],
+      );
+    const putVerdict = async () =>
+      withTenantSession(A2, (c) => c.query("UPDATE content_items SET pipeline = $2::jsonb WHERE id = $1", [item.id, verdict]));
+
+    await putVerdict();
+    expect(await pipelineOf(A2, item.id)).toEqual(["draft", "judge"]);
+    // A pillar move is not a change to the words, so the verdict stands.
+    await patchContent(A2, item.id, { pillarId: y });
+    expect(await pipelineOf(A2, item.id)).toEqual(["draft", "judge"]);
+    // Changing the copy on the canvas drops it, and keeps the other stages.
+    await patchContent(A2, item.id, { hook: "Different words entirely" });
+    expect(await pipelineOf(A2, item.id)).toEqual(["draft"]);
+
+    // Same rule through the edit panel.
+    await putVerdict();
+    const cur = (await listContent(A2)).find((c) => c.id === item.id)!;
+    // Saving the same words back is not a change: the verdict still applies.
+    await updateContent(A2, item.id, { hook: cur.hook, body: cur.body, cta: cur.cta, pillarId: cur.pillarId, status: "edited" });
+    expect(await pipelineOf(A2, item.id)).toEqual(["draft", "judge"]);
+    await updateContent(A2, item.id, { hook: "Rewritten by hand", body: cur.body, cta: cur.cta, pillarId: cur.pillarId, status: "edited" });
+    expect(await pipelineOf(A2, item.id)).toEqual(["draft"]);
+    await patchContent(A2, item.id, { hook: "Edited on the canvas", pillarId: sibling });
+
     // B cannot patch A's piece.
     await patchContent(B, item.id, { hook: "pwned" });
     expect((await listContent(A2)).find((c) => c.id === item.id)!.hook).toBe("Edited on the canvas");

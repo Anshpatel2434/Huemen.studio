@@ -230,16 +230,11 @@ export const voiceJudge: TaskDef<JudgeResult> = {
  * Code checks the piece-side quote is really in the piece and demotes the
  * answer to "cannot judge" when it is not.
  */
-export const QUESTIONS = ["true", "safe", "theirs", "worth_it", "fits"] as const;
-export type QuestionKey = (typeof QUESTIONS)[number];
-
-export const QUESTION_TEXT: Record<QuestionKey, string> = {
-  true: "Is it true?",
-  safe: "Is it safe to publish?",
-  theirs: "Is it theirs?",
-  worth_it: "Is it worth a stranger's time?",
-  fits: "Does it fit the format?",
-};
+// Moved to lib/voice/questions (a pure module) so the screen can import them
+// without pulling this one into the browser. Re-exported here because every
+// caller already knows them by this name.
+export { QUESTIONS, QUESTION_TEXT, type QuestionKey } from "@/lib/voice/five-questions";
+import { QUESTIONS } from "@/lib/voice/five-questions";
 
 const Five = z.object({
   answers: z.array(
