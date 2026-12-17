@@ -543,6 +543,16 @@ const jobsOf = async (s: ProjectScope) => (await admin<{ n: number }>("SELECT co
 
 const PIN_BOX = { x: 0.1, y: 0.1, w: 0.2, h: 0.2 };
 const ERASE_STROKES = [{ w: 0.06, pts: [[0.3, 0.8], [0.6, 0.8]] as [number, number][] }];
+/**
+ * A scribble over an object, not one pass of the brush.
+ *
+ * One pass at BRUSH_WIDTH (0.06) is a *line* (brushedSpan <= ERASE_THIN_SPAN),
+ * and a line the model hands back is filled from its two sides rather than
+ * asked for a second time -- so the strokes above cannot reach the
+ * retry-then-refuse path at all. This span is wider than 0.1, which is what
+ * "the model removed nothing" is about.
+ */
+const ERASE_SCRIBBLE = [{ w: 0.06, pts: Array.from({ length: 10 }, (_, i) => [i % 2 ? 0.82 : 0.2, 0.3 + i * 0.035] as [number, number]) }];
 const threePins = () => [
   { kind: "comment", box: PIN_BOX, area: { x: 0.05, y: 0.05, w: 0.2, h: 0.15 }, note: "a plant here" },
   { kind: "markup", box: PIN_BOX, area: null, strokes: [{ w: 0.008, pts: [[0.6, 0.3], [0.8, 0.35], [0.7, 0.45]] }], note: "make what I circled warmer" },
@@ -633,10 +643,38 @@ describe("picture tools: several pins, one Send", () => {
       return { bytes: req.source, mime: "image/png", model };
     });
     try {
-      await expect(redrawArea(A, itemA, "post", { box: PIN_BOX, note: "", kind: "erase", strokes: ERASE_STROKES }))
+      await expect(redrawArea(A, itemA, "post", { box: PIN_BOX, note: "", kind: "erase", strokes: ERASE_SCRIBBLE }))
         .rejects.toThrow("The erase came back with nothing removed, so it wasn't kept. Try brushing a little wider.");
       expect(calls).toBe(2);
       expect((await designOf(A, itemA))!.pictures.post!.id).toBe(before);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("a thin line the model keeps is filled from its sides instead, without a second paid call", { timeout: 60_000 }, async () => {
+    if (!dbReachable) return;
+    // The other half of the rule above, and the half the app actually hits:
+    // its only brush is 0.06, which is a line. Keyed to a narrower brush, the
+    // fill never ran in the app at all -- that was the point of widening
+    // ERASE_THIN_SPAN to 0.1 (2026-11-19), and this test is what was missing
+    // then: the retry test kept the thin strokes and quietly stopped testing
+    // the retry.
+    const before = (await designOf(A, itemA))!.pictures.post!.id;
+    const logsBefore = await imageLogs(A);
+    let calls = 0;
+    const spy = vi.spyOn(mockImageProvider, "edit").mockImplementation(async (req, model) => {
+      calls++;
+      return { bytes: req.source, mime: "image/png", model };
+    });
+    try {
+      const made = await redrawArea(A, itemA, "post", { box: PIN_BOX, note: "", kind: "erase", strokes: ERASE_STROKES });
+      // One call, not two: the fill is ours, so a second paid try that would
+      // hand the same line back is never made.
+      expect(calls).toBe(1);
+      expect(await imageLogs(A)).toBe(logsBefore + 1);
+      expect(made).not.toBe(before);
+      expect((await designOf(A, itemA))!.pictures.post!.id).toBe(made);
     } finally {
       spy.mockRestore();
     }
