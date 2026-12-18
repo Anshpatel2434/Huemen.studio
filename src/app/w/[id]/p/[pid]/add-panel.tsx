@@ -26,8 +26,8 @@ function FormatThumb({ f }: { f: FormatDef }) {
   );
 }
 
-export function AddPanel({ tenantId, projectId, base, canDraft, pillars }: {
-  tenantId: string; projectId: string; base: string; canDraft: boolean; pillars: { id: string; name: string }[];
+export function AddPanel({ tenantId, projectId, base, canDraft, pillars, topic }: {
+  tenantId: string; projectId: string; base: string; canDraft: boolean; pillars: { id: string; name: string }[]; topic?: string;
 }) {
   const [q, setQ] = useState("");
   const [format, setFormat] = useState<string | null>(null);
@@ -85,7 +85,7 @@ export function AddPanel({ tenantId, projectId, base, canDraft, pillars }: {
           })}
         </div>
       </div>
-      {format && <DraftModal open onClose={() => setFormat(null)} tenantId={tenantId} projectId={projectId} pillars={pillars} defaultFormat={format} />}
+      {format && <DraftModal open onClose={() => setFormat(null)} tenantId={tenantId} projectId={projectId} pillars={pillars} defaultFormat={format} defaultTopic={topic} />}
     </div>
   );
 }

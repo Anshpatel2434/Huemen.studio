@@ -44,7 +44,8 @@ type Layers = {
 export function ProjectShell(props: {
   children: ReactNode;
   workspace: { id: string; name: string };
-  project: { id: string; name: string; stage: Stage };
+  /** `topic` is what this project is about, so a new draft starts on it rather than blank. */
+  project: { id: string; name: string; stage: Stage; topic?: string };
   user: { email: string; role: string };
   brief: { completeness: number; degraded: boolean };
   layers: Layers;
@@ -179,7 +180,7 @@ function Shell({ children, workspace, project, user, brief, layers, members, que
             {leftTab === "layers" ? (
               <LayersPanel base={base} seg={seg} unlocked={unlocked} layers={layers} brief={brief} />
             ) : leftTab === "add" ? (
-              <AddPanel tenantId={workspace.id} projectId={project.id} base={base} canDraft={layers.pillars.length > 0} pillars={layers.pillars.map((p) => ({ id: p.id, name: p.name }))} />
+              <AddPanel tenantId={workspace.id} projectId={project.id} base={base} canDraft={layers.pillars.length > 0} pillars={layers.pillars.map((p) => ({ id: p.id, name: p.name }))} topic={project.topic} />
             ) : (
               <AgentPanel workspaceId={workspace.id} projectId={project.id} degraded={brief.degraded} completeness={brief.completeness} />
             )}

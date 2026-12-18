@@ -4,6 +4,7 @@ import { getWorkspace } from "@/lib/data/workspaces";
 import { loadBrandContext } from "@/lib/context/context-loader";
 import { listPillars } from "@/lib/data/planning";
 import { listContent } from "@/lib/data/content";
+import { pieceTopic } from "@/lib/data/create";
 import { signQuestionnaireToken } from "@/lib/invite/token";
 import { getEnv } from "@/lib/env";
 import { ProjectShell } from "./shell";
@@ -30,7 +31,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
     <div style={accent ? ({ ["--accent" as string]: accent } as React.CSSProperties) : undefined}>
       <ProjectShell
         workspace={{ id, name: workspace?.name ?? "Workspace" }}
-        project={{ id: pid, name: project.name, stage: project.stage }}
+        project={{ id: pid, name: project.name, stage: project.stage, topic: pieceTopic(project) }}
         user={{ email: session.email, role: session.role }}
         brief={{ completeness: ctx.completeness, degraded: ctx.degraded }}
         layers={{

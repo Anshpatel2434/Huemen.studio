@@ -159,6 +159,18 @@ Now remove the claim and press Approve again. **Expect:** it ships, status
 `approved`. There is no second door into `approved` — the save writes `edited`
 and only the gate grants it.
 
+**What this gate is, and is not.** It refuses *invented facts* — a figure, a
+money amount or percentage, a quoted line with a speaker, a first-person record
+of something that happened, or a named method — none of which the brand
+foundation contains. It is code, not a model, so it is free and never flaky.
+
+It does **not** judge whether a line is on topic or in voice. A sentence like
+"Shinchan bro is one of the best characters ever made" states no fact to check,
+so it passes this gate and approves. That is the gate behaving as designed, not
+a fault — but nothing else stops it either, and that is a real gap: see the T4
+open box below. Use the figures-and-Gartner example above when testing this
+gate, or you are testing something it was never asked to do.
+
 ### 4c. The four documents
 
 Press **Draft** and look at the format list.
