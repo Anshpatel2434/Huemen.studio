@@ -1,5 +1,5 @@
 /** The caption strip for each clip, plus the opening and closing cards. */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { browserPath } from "@/lib/visual/render";
 
@@ -52,10 +52,23 @@ const END = card(`<p class="eyebrow">Where it stands</p>
   </div>
   <p class="lede" style="margin-top:14px">Open boxes are named in the tracker, not hidden.</p>`);
 
+
+/** Between the app clips and the ones with no screen to film. */
+const MID = card(`<p class="eyebrow">The other half</p>
+  <h1>Some of it has<br><span class="ser">no screen.</span></h1>
+  <div class="rule"></div>
+  <p class="lede">Tenant isolation, the load order, the key scan. Every command
+  below is spawned while the recording runs; the output arrives at its own speed.</p>`);
+
 async function main(): Promise<void> {
   mkdirSync(OUT, { recursive: true });
-  const clips: { file: string; task: string; title: string }[] =
-    JSON.parse(readFileSync(join(DIR, "clips", "clips.json"), "utf8"));
+  // The app scenes and the terminal clips are recorded by different scripts
+  // and each writes its own manifest; the strips are the same either way.
+  const read = (f: string) =>
+    existsSync(join(DIR, "clips", f))
+      ? (JSON.parse(readFileSync(join(DIR, "clips", f), "utf8")) as { file: string; task: string; title: string }[])
+      : [];
+  const clips = [...read("clips.json"), ...read("terminal.json")];
   const { launch } = await import("puppeteer-core");
   const b = await launch({ executablePath: browserPath()!, headless: true, args: ["--no-sandbox", "--force-device-scale-factor=1"] });
   const page = await b.newPage();
@@ -69,6 +82,7 @@ async function main(): Promise<void> {
   };
 
   await shoot(TITLE, "title.png", W, H);
+  await shoot(MID, "mid.png", W, H);
   await shoot(END, "end.png", W, H);
   for (const c of clips) await shoot(strip(c.task, c.title), `${c.file.replace(".webm", "")}.png`, W, BAR);
   await b.close();
