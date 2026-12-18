@@ -51,6 +51,37 @@ npm run db:reset
 `db:reset` only drops and restarts the container; you still need `db:migrate`
 and `db:seed` after it.
 
+**After a reset, two things do not come back on their own.**
+
+The seed does not carry the System Brain — those files live in
+`sahil_gandhi_files/`, which is deliberately not in the repository. Re-read
+them, or sections 3, 4d and 4e will answer "his brain holds no recipes" and
+look broken when they are merely empty:
+
+```powershell
+npm run brain:import -- "sahil_gandhi_files/System Brain/System Brain"
+```
+
+**Mind the doubled folder name** — the zip unpacked one level deep, and the
+path above is the real one. Point it at the outer folder and it imports
+happily, storing every path with a `System Brain/` prefix the selector does not
+look for; generation then runs with two silent gaps and a six-section context
+block instead of twenty-three.
+
+**Expect:** `imported 93 files`, broken down by shelf (`05-craft 35`,
+`01-operating-rules 9`, `06-formats 13` …), and 7 files skipped for having no
+label block. That list is the point, not noise — a brain file that has lost its
+labels looks exactly like a working note from here.
+
+A reset also mints **new tenant ids**, so every command below that takes one
+needs yours, not the one written here:
+
+```powershell
+docker exec huemen_db psql -U huemen -d huemen -c "select id, name from tenants;"
+```
+
+`Demo Client` is the one to use for sections 3, 4d and 4e.
+
 **What costs money.** Text generation runs on Groq's free tier, so drafting is
 free. **Image generation (RunPod) is not** — any button that makes a picture
 spends real money. Those steps are marked **£** below and are yours to decide
@@ -112,7 +143,7 @@ been broken.
 Now see it reach the prompt:
 
 ```powershell
-npm run brain:block -- 9349f662-2087-406f-a1c1-37ae8105e55d linkedin_post
+npm run brain:block -- <tenantId> linkedin_post
 ```
 
 **Expect:** `version 11`, and the block roughly five times bigger with the
@@ -206,7 +237,7 @@ a card it never loaded. **These two are the ones to put in front of Sahil.**
 ### 4d. From the command line, if you prefer
 
 ```powershell
-npm run pipeline:select -- 9349f662-2087-406f-a1c1-37ae8105e55d linkedin_post "what I noticed in a client meeting"
+npm run pipeline:select -- <tenantId> linkedin_post "what I noticed in a client meeting"
 ```
 
 **Expect:** a recipe and the condition it met. Ask for a `bio` instead and
@@ -225,7 +256,7 @@ failed draft now reports server-side; it used to leave a `200` and nothing else.
 Two scripts, both safe to run — text only, no image spend.
 
 ```powershell
-npm run judge:structure -- 9349f662-2087-406f-a1c1-37ae8105e55d
+npm run judge:structure -- <tenantId>
 ```
 
 The same sentences put to the judge twice, in two arrangements.
@@ -236,7 +267,7 @@ they followed the position: move the ask above the story and the complaint
 moved onto a sentence that had been fine a moment earlier.
 
 ```powershell
-npm run judge:mechanics -- 9349f662-2087-406f-a1c1-37ae8105e55d 3
+npm run judge:mechanics -- <tenantId> 3
 ```
 
 Two drafts against Richa Arora's measured fingerprint: one written the way she
