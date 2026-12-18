@@ -70,3 +70,6 @@ docs/*.docx
 
 # Smoke-rendered artboards (npm run smoke:render). Generated, never committed.
 render-*.png
+
+# Build-review video: captures and the encode are artefacts, not source.
+scripts/video/out/
