@@ -15,7 +15,7 @@ import { slidesOf } from "@/lib/visual/slides";
 import { previewFrameOf } from "./preview-frame";
 import { currentVersionId, typedByPerson, versionLabel } from "@/lib/content/history";
 import type { ContentItemView } from "@/lib/data/content";
-import { QUESTION_TEXT, type QuestionKey } from "@/lib/voice/five-questions";
+import { QUESTION_TEXT, READ_NOTE, type QuestionKey } from "@/lib/voice/five-questions";
 import type { JudgeAnswer } from "@/lib/pipeline/stages";
 import { askRewriteAction, deleteContentAction, saveContentAction, steerAction, applyVariantAction, patchContentAction, judgeContentAction } from "./actions";
 import { Select } from "@/components/select";
@@ -483,7 +483,11 @@ function FiveQuestions({ answers, busy, disabled, dirty, onAsk }: {
           Is it true? Is it safe to publish? Is it theirs? Is it worth a stranger&apos;s time? Does it fit the format?
         </p>
       ) : (
-        answers.map((a) => (
+        <>
+        {/* His judgement-is-not-measurement rule: each check says which it is.
+            Said once above the five, rather than on each of them. */}
+        <p className="text-xs text-ink-faint">{READ_NOTE}</p>
+        {answers.map((a) => (
           <div key={a.question} className="border border-hairline rounded-md p-3">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium flex-1 min-w-0">{QUESTION_TEXT[a.question as QuestionKey] ?? a.question}</span>
@@ -509,7 +513,8 @@ function FiveQuestions({ answers, busy, disabled, dirty, onAsk }: {
               <p className="text-[0.7rem] text-ink-faint mt-1.5">The quote it gave was not in the piece, so the answer does not stand.</p>
             )}
           </div>
-        ))
+        ))}
+        </>
       )}
     </div>
   );

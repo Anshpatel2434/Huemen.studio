@@ -18,6 +18,7 @@
 import "server-only";
 import { withTenantSession } from "@/db/session";
 import type { ProjectScope } from "@/lib/data/projects";
+import { uniqueGaps } from "@/lib/brand/gaps";
 import { checkText } from "@/lib/data/check";
 import { updateContent } from "@/lib/data/content";
 import type { StageRecord } from "./stages";
@@ -55,6 +56,38 @@ export async function shipPiece(scope: ProjectScope, itemId: string): Promise<Sh
   if (!piece) return { shipped: false, claims: [], why: "That piece is not in this project." };
 
   const text = [piece.hook, piece.body, piece.cta].filter(Boolean).join("\n\n");
+
+  // A gap holds the yes (T11). His no-fabrication.md: a placeholder "survives
+  // into the final piece, and a piece with one in it is marked as not ready to
+  // publish"; his when-a-fact-is-missing.md: "A draft handed over with a gap
+  // still showing is a correct draft."
+  //
+  // So this never strips the marker and never touches the draft. It stops
+  // here, at the one door to approved, which is also where his
+  // nothing-leaves-without-a-yes rule puts the decision. Checked BEFORE the
+  // claims pass because a gap is a known, named hole: there is nothing to
+  // learn from running a fact check over a line that is admittedly unfinished.
+  const gaps = uniqueGaps(text);
+  if (gaps.length) {
+    const held = gaps.map((g) => ({
+      excerpt: g.marker,
+      message: g.kind === "confirm" ? `Permission needed: ${g.need}` : `Still needed: ${g.need}`,
+    }));
+    await putStage(scope, itemId, piece.pipeline, {
+      stage: "ship",
+      note: `Held: ${gaps.length} gap${gaps.length > 1 ? "s" : ""} still open.`,
+      stopped: true,
+      claims: held,
+    });
+    return {
+      shipped: false,
+      claims: held,
+      why:
+        gaps.length === 1
+          ? "This still has one thing to fill in. It was left showing on purpose, rather than covered with something invented. Fill it in, or take the line out."
+          : `This still has ${gaps.length} things to fill in. They were left showing on purpose, rather than covered with something invented. Fill them in, or take those lines out.`,
+    };
+  }
   // copyCheck off: this is their own approved copy by now, and the copy check
   // is for a fresh draft against their corpus.
   const found = await checkText(scope, text, piece.channel, { topic: piece.topic });

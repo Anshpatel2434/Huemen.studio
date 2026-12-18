@@ -16,7 +16,8 @@ import { rewritePart } from "@/lib/ai/tasks";
 import { splitStreamed, STREAM_SEPARATOR } from "@/lib/ai/prompt";
 import { logger } from "@/lib/observability/log";
 import { resolveTemplate } from "@/lib/ai/templates";
-import { findPlaceholders, findViolations, formatByKey, formatIsDocument, pieceTaskLines, splitDraft } from "@/lib/content/formats";
+import { findPlaceholders, findViolations, formatByKey, formatIsDocument, pieceTaskLines, pieceText, splitDraft } from "@/lib/content/formats";
+import { uniqueGaps, type Gap } from "@/lib/brand/gaps";
 import type { JudgeAnswer } from "@/lib/pipeline/stages";
 import { isUuid, uuidOrNull } from "@/lib/content/ids";
 import { recordOpener } from "./voice-pack";
@@ -558,6 +559,26 @@ async function snapshotCurrent(scope: ProjectScope, c: PoolClient, itemId: strin
 export const EDIT_STEER = "Edited by you";
 
 /** The piece changed (another tab, a teammate) since the editor loaded it. */
+/**
+ * An open gap, at the moment someone tries to approve (T11).
+ *
+ * His no-fabrication.md: a placeholder "survives into the final piece, and a
+ * piece with one in it is marked as not ready to publish". And his
+ * when-a-fact-is-missing.md: "A draft handed over with a gap still showing is
+ * a correct draft. A draft with the gap smoothed shut is not."
+ *
+ * So the gap is never removed and drafting is never blocked. Only the yes is.
+ */
+export class GapsOpenError extends Error {
+  constructor(public readonly gaps: Gap[]) {
+    super(
+      gaps.length === 1
+        ? `This still needs one thing before it can go out: ${gaps[0].need}. It was left showing on purpose — nothing was invented to cover it. Fill it in, or take the line out.`
+        : `This still needs ${gaps.length} things before it can go out: ${gaps.map((g) => g.need).join("; ")}. They were left showing on purpose — nothing was invented to cover them. Fill them in, or take those lines out.`,
+    );
+  }
+}
+
 export class ContentConflictError extends Error {
   constructor() {
     super("This post changed somewhere else since you opened it (another tab, or someone else). Reload to see the latest, then make your change again.");
@@ -577,6 +598,13 @@ export async function updateContent(
 ): Promise<void> {
   // An id that isn't one is a piece that isn't there: nothing to save.
   if (!isUuid(itemId)) return;
+  // The yes is what a gap blocks, not the draft (T11). Checked here rather
+  // than in the UI so every path to "approved" meets it, including the ones
+  // written later by somebody who has not read his rule.
+  if (patch.status === "approved") {
+    const gaps = uniqueGaps(pieceText(patch));
+    if (gaps.length) throw new GapsOpenError(gaps);
+  }
   patch = { ...patch, pillarId: uuidOrNull(patch.pillarId) };
   await withTenantSession(scope, async (c) => {
     const r = await c.query(

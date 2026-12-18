@@ -28,6 +28,7 @@
  */
 import { measurePiece, words } from "./measure";
 import { ANTI_AI_PHRASES, platformRule } from "./platforms";
+import { sayGaps, uniqueGaps } from "@/lib/brand/gaps";
 import { findPlaceholders } from "@/lib/content/formats";
 import { CLAIM_MESSAGE, unsupportedClaims } from "./facts";
 import type { PunctuationRates, VoiceIndex } from "./types";
@@ -299,6 +300,21 @@ export function checkDraft(
 
   // 1b. A fact the draft did not have. Found by code, every time: nothing a
   // model says about the piece can outvote a "[placeholder]" still in it.
+  // A gap his way (T11): "[NEEDS: the year the practice started]". NOT a
+  // must-fix, and deliberately not lumped in with a placeholder below -- his
+  // rule is that a draft carrying a visible gap is a CORRECT draft. It is
+  // reported so it cannot be missed, and it blocks the yes, not the writing.
+  const gaps = uniqueGaps(text);
+  if (gaps.length) {
+    issues.push({
+      code: "gap_open",
+      severity: "note",
+      weight: gaps.length,
+      message: sayGaps(text),
+      excerpt: gaps[0].marker,
+    });
+  }
+
   const placeholders = findPlaceholders(text);
   if (placeholders.length) {
     issues.push({

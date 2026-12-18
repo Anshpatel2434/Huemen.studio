@@ -385,6 +385,27 @@ context block marks those lines `[candidate]` and says they may shape a draft
 but are never stated as settled. That is correct, not a bug — nothing marks a
 line as passed yet.
 
+## 4k. Gaps hold the yes (T11)
+
+1. Open any piece and type a gap into the body, exactly as the system writes
+   one: `We started in [NEEDS: the year the practice started].`
+2. **Approve it.** It should be **held**, naming the gap: *"This still has one
+   thing to fill in. It was left showing on purpose, rather than covered with
+   something invented."*
+3. The marker must still be there. Nothing should have removed it, reworded
+   the line, or filled the year in.
+4. The Check should show it as a **note**, not a must-fix — a draft carrying a
+   visible gap is a correct draft.
+5. Fill it in. It should then ship (or be held by the claims check instead,
+   if the new fact is not in Brand core — also correct).
+
+`[CONFIRM: may Dana be named?]` behaves the same way and reads as a
+permission, not a fact.
+
+**Above the five questions** there should be a line saying they are read, not
+measured. That is deliberate: a "no" from the five is a judgement you may
+overrule; a character count is not.
+
 ## 5. The renderer and exports (part of T4's block)
 
 In a workspace with visuals, go to **Export** and press **Make the files here**.
@@ -424,7 +445,7 @@ Then everything:
 npm run test
 ```
 
-**Expect: 1612 passing, 0 failing.** If anything is red, that is a real
+**Expect: 1629 passing, 0 failing.** If anything is red, that is a real
 regression — the suite is fully green as of 18 December.
 
 ```powershell
@@ -452,12 +473,11 @@ committed — the repository is public.
 
 ## What is NOT built, so you do not go looking
 
-Done: **T1, T2, T5, T6, T9, T10, T12, T13**, plus **T8** bar a conversation with
+Done: **T1, T2, T5, T6, T9, T10, T11, T12, T13**, plus **T8** bar a conversation with
 Sahil. **T3, T4 and T7** are part-done. These have not started:
 
 | | Task | Why it is not done |
 |---|---|---|
-| **T11** | Operating rules as product rules | Not started |
 
 **T4's open half**, smaller again: the judge rebalance is done (section 4e)
 and the five questions are on screen (section 4f). Still open there —

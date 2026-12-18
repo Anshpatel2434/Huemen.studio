@@ -19,7 +19,7 @@ import { loadBrandContext } from "@/lib/context/context-loader";
 import type { ProjectScope } from "@/lib/data/projects";
 import { runTask } from "@/lib/ai";
 import { theJudge, QUESTION_TEXT } from "@/lib/ai/tasks";
-import { vetAnswers, judgePassed, type VettedAnswer } from "@/lib/voice/judge";
+import { vetAnswers, judgePassed, canReturnAgain, handOver, type VettedAnswer } from "@/lib/voice/judge";
 import { putStage } from "./record";
 import type { StageRecord } from "./stages";
 
@@ -29,6 +29,16 @@ export interface JudgeRun {
   passed: boolean;
   /** One line for the record and the toast. */
   note: string;
+  /**
+   * Set once the piece has failed twice (T11). His when-they-ask-for-a-change
+   * rule 6: "Two rounds is normal. More means the request was wrong. After the
+   * second round, stop revising and re-read the request with them."
+   *
+   * The judge keeps answering -- nothing is hidden -- but the person is told
+   * to stop rewriting and look at the brief instead of being handed a third
+   * list of the same shape.
+   */
+  handOver?: { builtOn: string; assumed: string; missing: string };
 }
 
 /** What the note says, in the plain words the screen uses. */
@@ -65,7 +75,19 @@ export async function askTheJudge(scope: ProjectScope, itemId: string): Promise<
 
   // His four rules, applied to what came back, before anyone sees it.
   const vetted = vetAnswers(text, answers);
-  const note = noteFor(vetted);
+  const passed = judgePassed(vetted);
+
+  // How many times this piece has already come back with a no. Counted off
+  // the piece's own record rather than kept in a variable, so it survives a
+  // reload, another tab, and somebody else picking the piece up.
+  const failedBefore = (piece.pipeline ?? []).filter(
+    (st) => st.stage === "judge" && (st.answers ?? []).some((a) => a.answer === "no"),
+  ).length;
+  const stop = !passed && !canReturnAgain(failedBefore);
+
+  const note = stop
+    ? `${noteFor(vetted)} That is ${failedBefore + 1} rounds on the same piece — the brief is the thing to re-read now, not the draft.`
+    : noteFor(vetted);
   await putStage(scope, itemId, piece.pipeline, {
     stage: "judge",
     note,
@@ -80,7 +102,18 @@ export async function askTheJudge(scope: ProjectScope, itemId: string): Promise<
       ...(a.notAsked ? { notAsked: true } : {}),
     })),
   });
-  return { answers: vetted, passed: judgePassed(vetted), note };
+  return {
+    answers: vetted,
+    passed,
+    note,
+    // "What it is built on, what was assumed, what is missing."
+    ...(stop ? { handOver: handOver(vetted, builtOn(piece.format, piece.topic)) } : {}),
+  };
+}
+
+/** The few lines the hand-over says the piece was built on. */
+function builtOn(format: string, topic: string | null): string[] {
+  return [`the ${format.replace(/_/g, " ")} format`, topic?.trim() ? `the topic "${topic.trim()}"` : ""].filter(Boolean);
 }
 
 function judgeInput(text: string, format: string, topic: string | null): string {
