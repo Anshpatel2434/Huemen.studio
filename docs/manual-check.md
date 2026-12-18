@@ -331,6 +331,32 @@ It should now carry a `tokens` block (spacing, radius, shadow, leading,
 tracking, typeScale) and a `rules` block with the floor's own numbers — not
 just colours and fonts.
 
+## 4i. Infographics (T6)
+
+1. Open a project's **Visual** step and press **Work it out** under
+   *Infographic* in the design panel.
+2. On a piece with no structure in it, it should **decline** and say why —
+   *"This piece suits a quote card…"*. That is his first question working, not
+   a failure.
+3. On a piece with steps, numbers, dates or a list, it draws one. A new
+   artboard appears beside the quote card, labelled with its kind.
+4. The title should state the **point**, not the topic.
+
+**The rule that matters most.** Press **Stat card** or **Chart** on a piece
+with no real figures in it. It should **refuse**, naming the figure that is not
+on file:
+
+> *93% is not in the piece or on file, and a number on a card reads as checked.*
+
+If an infographic ever prints a number that is not in the piece or in Brand
+core, that is the most serious bug in this area — a made-up figure on a
+designed card looks checked.
+
+**Editing it.** The parts appear as fields under the kind buttons. Change the
+title, a label or a note and press **Save parts**; the artboard redraws. Only
+one item can be marked *This one carries the point* — selecting a second moves
+the mark rather than adding one.
+
 ## 5. The renderer and exports (part of T4's block)
 
 In a workspace with visuals, go to **Export** and press **Make the files here**.
@@ -370,7 +396,7 @@ Then everything:
 npm run test
 ```
 
-**Expect: 1551 passing, 0 failing.** If anything is red, that is a real
+**Expect: 1584 passing, 0 failing.** If anything is red, that is a real
 regression — the suite is fully green as of 18 December.
 
 ```powershell
@@ -398,13 +424,12 @@ committed — the repository is public.
 
 ## What is NOT built, so you do not go looking
 
-Done: **T1, T2, T5, T10, T12, T13**, plus **T8** bar a conversation with
+Done: **T1, T2, T5, T6, T10, T12, T13**, plus **T8** bar a conversation with
 Sahil. **T3, T4 and T7** are part-done. These have not started:
 
 | | Task | Why it is not done |
 |---|---|---|
-| **T6** | Infographics | Was blocked on T7; now unblocked |
-| **T9** | Onboarding builds the whole core | Was blocked on T7 and T8; T8's code is done |
+| **T9** | Onboarding builds the whole core | Was blocked on T7 and T8; both are now built |
 | **T11** | Operating rules as product rules | Not started |
 
 **T4's open half**, smaller again: the judge rebalance is done (section 4e)

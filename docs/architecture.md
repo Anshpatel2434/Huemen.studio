@@ -200,6 +200,50 @@ flaky. Approving goes through it — the save writes `edited` and the gate grant
 `approved`, so there is no second door — and a held piece keeps its reason on
 the row, because the page revalidates and client state would not survive it.
 
+## Infographics (T6)
+
+An infographic is an artboard like a post image: a row on `image_assets` with
+`kind = 'infographic'`, whose `params.infographic` holds the parts
+(`lib/visual/infographic`). Migration 0036 adds the kind to the allow-list;
+nothing else in the schema changed.
+
+**The model writes parts, never markup and never a picture.** The client's own
+rule is "visuals are written as code and rendered", and following it literally
+is what buys us four things at once: the brand's type and colour stay in force,
+the legibility floor stays measurable, no image model is asked to spell
+anything, and the person can edit the result instead of redrawing it. If you
+are ever tempted to let a model emit HTML here, those four are what you lose.
+
+- `lib/visual/infographic` — the seven kinds, their caps, the parser. Never
+  trusts what comes back: an unknown kind, a missing title, or too few items
+  for the kind gives null rather than a broken artboard.
+- `lib/visual/selector` — the client's content→visual table and his
+  tie-breakers, including his first question: *does this need a visual at all?*
+- `lib/pipeline/infographic` — the run. Selector → task → parse → **figure
+  check** → save.
+- `visual/infographic-layouts.tsx` — the templates, drawn from T7's tokens.
+- `visual/infographic-editor.tsx` — editing the parts by hand.
+
+### The figure check
+
+His rule: "The chart is drawn from the real numbers. No numbers, no chart."
+`unsupportedFigures` compares the digits on the card against the piece plus its
+brand context, and `makeOne` **refuses** rather than drawing. This is in code
+because a model told to be careful about numbers will report that it was.
+
+Only `stat` and `chart` print a figure, so only they are checked.
+
+### Two rules that are easy to break again
+
+- **One emphasis.** "If two stand out, neither does." The parser keeps the
+  first and the editor's radio makes a second impossible. Any new template
+  must mark the emphasised item in a second way as well as colour — never by
+  colour alone.
+- **One design a piece.** Every artboard of a piece shares one design; the
+  panel reads the piece, not the row. `saveInfographic` inherits from a
+  sibling and only falls back to the trained defaults when there are none.
+  Writing defaults regardless silently overrode the person's own design.
+
 ## The design system, and how it learns (T7)
 
 A design system is more than a palette and two fonts. `visual_identities.core`

@@ -398,6 +398,12 @@ const P = (t: Target, rest = "") => `/w/${t.tenantId}/p/${t.projectId}${rest}`;
   on(f, pipeline, "saveDesignAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId, DEFAULT_DESIGN, 1), { ok: (o, c) => { returns((v) => v === true)(o); expect(c.length).toBeGreaterThan(0); } });
   on(f, pipeline, "generateVisualsAction", (fn, t) => fn(form({ tenantId: t.tenantId, projectId: t.projectId, scheme: 0 })), { ok: writesAndRedirects(/\/visual\?generated=/) });
   on(f, pipeline, "deleteVisualsAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId));
+  // Infographics (T6). All three are aimed at A's piece from B: one would
+  // make a visual on it, one would rewrite its parts, one would delete it.
+  on(f, pipeline, "makeInfographicAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId, "list"));
+  on(f, pipeline, "saveInfographicAction", (fn, t) =>
+    fn(t.tenantId, t.projectId, t.itemId, { kind: "list", title: "Pwned", items: [{ label: "one" }, { label: "two" }] }));
+  on(f, pipeline, "deleteInfographicAction", (fn, t) => fn(t.tenantId, t.projectId, t.itemId));
 }
 
 {

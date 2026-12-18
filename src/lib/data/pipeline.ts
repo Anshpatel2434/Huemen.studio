@@ -15,6 +15,7 @@
 import "server-only";
 import { withTenantSession } from "@/db/session";
 import { learnedTweaks } from "./design-training";
+import { parseInfographic, type Infographic } from "@/lib/visual/infographic";
 import { loadBrandContext } from "@/lib/context/context-loader";
 import { generateText } from "@/lib/ai";
 import { userMessage } from "@/lib/ai/errors";
@@ -24,7 +25,7 @@ import { generateContent, listContent } from "./content";
 import { createPillar, listPillars } from "./planning";
 import { getProject, unlockStage, type ProjectScope, type WorkspaceScope } from "./projects";
 import { loadBriefAnswers } from "./foundation";
-import { parseDesign, type Design } from "@/lib/visual/design";
+import { DEFAULT_DESIGN, parseDesign, type Design } from "@/lib/visual/design";
 import { SCHEME_ORDER } from "@/lib/visual/schemes";
 
 /**
@@ -129,6 +130,8 @@ export interface VisualRow {
   schemeOrder: number;
   /** Layouts and tweaks (lib/visual/design), the same on every row of a piece. */
   design: Design;
+  /** The parts, where kind is "infographic" (T6). Null on every other row. */
+  infographic: Infographic | null;
   width: number;
   height: number;
   createdAt: string;
@@ -240,6 +243,10 @@ export async function listVisuals(scope: ProjectScope): Promise<VisualRow[]> {
       scheme: Number(r.params?.scheme ?? 0),
       schemeOrder: Number(r.params?.schemeOrder ?? 1),
       design: parseDesign(r.params),
+      // The parts of an infographic, where this row is one (T6). Parsed here
+      // rather than at the board, so a row written by an older build or by
+      // hand can never put a broken shape on the canvas.
+      infographic: parseInfographic(r.params?.infographic),
       width: r.width,
       height: r.height,
       createdAt: new Date(r.created_at).toISOString(),
@@ -261,4 +268,65 @@ export async function tryGeneratePillars(scope: WorkspaceScope, opts: { count?: 
   } catch (e) {
     return userMessage(e);
   }
+}
+
+/**
+ * Save or replace a piece's infographic (T6). One per piece: his rule is one
+ * point per image, and a second infographic on the same piece is a second
+ * point by another name.
+ *
+ * The parts live in `params.infographic` beside the design, so the scheme and
+ * the tweaks a person sets reach it like any other artboard, and editing it
+ * afterwards is editing a row rather than regenerating a picture.
+ */
+export async function saveInfographic(scope: ProjectScope, contentItemId: string, info: Infographic, scheme: number): Promise<string> {
+  return withTenantSession(scope, async (c) => {
+    const existing = (
+      await c.query<{ id: string }>(
+        "SELECT id FROM image_assets WHERE content_item_id=$1 AND project_id=$2 AND kind='infographic' LIMIT 1",
+        [contentItemId, scope.projectId],
+      )
+    ).rows[0];
+    // Every artboard of a piece shares one design -- the panel reads the
+    // piece, not the row. So an infographic inherits whatever the piece
+    // already has, and only a piece with no visuals at all starts from the
+    // workspace's trained defaults (T7). Writing the trained defaults
+    // regardless silently overrode a design the person had already set, which
+    // the canvas showed as the panel jumping to 110% (18 December).
+    const sibling = (
+      await c.query<{ params: Record<string, unknown> }>(
+        "SELECT params FROM image_assets WHERE content_item_id=$1 AND project_id=$2 AND kind NOT IN ('picture','render','infographic') ORDER BY created_at LIMIT 1",
+        [contentItemId, scope.projectId],
+      )
+    ).rows[0]?.params;
+    const design = sibling ? parseDesign(sibling) : { ...DEFAULT_DESIGN, tweaks: await learnedTweaks(scope) };
+    const { pictures: _drop, ...clean } = design;
+    void _drop;
+    const params = JSON.stringify({
+      infographic: info,
+      scheme: sibling ? Number(sibling.scheme ?? scheme) : Math.max(0, Math.floor(scheme)),
+      schemeOrder: SCHEME_ORDER,
+      ...clean,
+    });
+    if (existing) {
+      // Updated in place, so comments pinned to this artboard survive -- the
+      // same reason generateVisuals updates rather than re-inserts.
+      await c.query("UPDATE image_assets SET params = params || $2::jsonb WHERE id = $1", [existing.id, JSON.stringify({ infographic: info })]);
+      return existing.id;
+    }
+    return (
+      await c.query<{ id: string }>(
+        `INSERT INTO image_assets (tenant_id, project_id, content_item_id, kind, params, width, height, status)
+         VALUES ($1,$2,$3,'infographic',$4::jsonb,1080,1350,'ready') RETURNING id`,
+        [scope.tenantId, scope.projectId, contentItemId, params],
+      )
+    ).rows[0].id;
+  });
+}
+
+/** Take a piece's infographic away. The copy and the other artboards stay. */
+export async function deleteInfographic(scope: ProjectScope, contentItemId: string): Promise<number> {
+  return withTenantSession(scope, async (c) =>
+    (await c.query("DELETE FROM image_assets WHERE content_item_id=$1 AND project_id=$2 AND kind='infographic'", [contentItemId, scope.projectId])).rowCount ?? 0,
+  );
 }

@@ -234,6 +234,7 @@ export const voiceJudge: TaskDef<JudgeResult> = {
 // without pulling this one into the browser. Re-exported here because every
 // caller already knows them by this name.
 export { QUESTIONS, QUESTION_TEXT, type QuestionKey } from "@/lib/voice/five-questions";
+import { INFOGRAPHIC_KINDS } from "@/lib/visual/infographic";
 import { QUESTIONS } from "@/lib/voice/five-questions";
 
 const Five = z.object({
@@ -954,6 +955,71 @@ export const recipeSelector: TaskDef<RecipeChoice> = {
   },
 };
 
+// ---- an infographic: a piece's content, as parts a template draws (T6) ------
+
+const InfoItem = z.object({
+  label: z.string(),
+  value: z.string().optional(),
+  note: z.string().optional(),
+  emphasis: z.boolean().optional(),
+});
+const Info = z.object({
+  kind: z.enum(INFOGRAPHIC_KINDS),
+  title: z.string(),
+  items: z.array(InfoItem),
+  source: z.string().optional(),
+  sides: z.array(z.string()).optional(),
+});
+export type InfoResult = z.infer<typeof Info>;
+
+/**
+ * The model writes the PARTS, never the markup and never a picture: "visuals
+ * are written as code and rendered" (07-visual-system/how-visuals-are-made).
+ * Our templates draw them with the person's own tokens, which is what keeps
+ * the legibility floor measurable and the result editable afterwards.
+ *
+ * The contract is his format card (06-formats/infographic.md) and the layout
+ * checks from how-the-eye-reads.md, in his order.
+ */
+export const makeInfographic: TaskDef<InfoResult> = {
+  key: "infographic",
+  schema: Info,
+  template:
+    "You turn a finished piece into the parts of one infographic. You never write markup, never describe a picture, and never invent a number. You return the content's own structure, or you return the smallest honest version of it.",
+  contract: [
+    "kind: the one that fits what the content is actually made of.",
+    "- stat: one number that carries the point. One item only.",
+    "- chart: numbers compared across things or time.",
+    "- comparison: two things set against each other. Also set sides: the two column headings.",
+    "- process: steps in order.",
+    "- timeline: events over time. value is the date.",
+    "- list: separate points.",
+    "- framework: a model whose parts relate.",
+    "title: says the POINT, not the topic. \"Churn halved when we stopped onboarding calls\", not \"Churn\".",
+    "items: label is the thing; value is its number or date; note is the line that explains it, beside it, not as a footnote.",
+    "emphasis: true on AT MOST ONE item, the one that carries the point. If two stand out, neither does. Leave it off entirely when nothing does.",
+    "source: where the numbers came from, if the piece says. Printed on the image.",
+    "Every number you use must already appear in the piece or the brand context, character for character. If the content has no real numbers, do not choose stat or chart: pick the kind its structure actually supports.",
+    "Order matters: the strongest point first, the second strongest last, the weakest in the middle. The middle of a sequence is what readers forget.",
+    "One point per image. If the piece makes three points, pick the one the visual can carry.",
+    "Write every label short enough to read on a phone at arm's length.",
+  ].join("\n"),
+  mock(input) {
+    // The stand-in reads the piece's own bullets, so a run with no model still
+    // shows a real shape rather than invented content.
+    const body = block(input, "Draft") || block(input, "Piece");
+    const bullets = [...body.matchAll(/^\s*(?:[-•*]|\d+[.)])\s*(.+)$/gm)].map((m) => m[1].trim()).filter(Boolean);
+    const items = (bullets.length ? bullets : body.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 3)).slice(0, 5);
+    return {
+      kind: "list" as const,
+      title: (body.split("\n").map((l) => l.trim()).find(Boolean) ?? "A list").slice(0, 120),
+      // No numbers from the stand-in: a made-up figure on a designed card
+      // looks checked, which is worse than no card.
+      items: items.map((label) => ({ label: label.slice(0, 80) })),
+    };
+  },
+};
+
 export const TASKS = {
   [siteProfile.key]: siteProfile,
   [topicProposals.key]: topicProposals,
@@ -970,5 +1036,6 @@ export const TASKS = {
   [designChange.key]: designChange,
   [lookRead.key]: lookRead,
   [pictureTextCheck.key]: pictureTextCheck,
+  [makeInfographic.key]: makeInfographic,
 } as Record<string, TaskDef<unknown>>;
 

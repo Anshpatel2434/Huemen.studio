@@ -48,6 +48,8 @@ export default async function VisualPage({ params, searchParams }: PageProps<"/w
   const schemeAt = (v: (typeof visuals)[number]) => schemeIndex(palette, v.scheme, v.schemeOrder);
   const schemeOf = new Map(visuals.map((v) => [v.contentItemId, schemeAt(v)]));
   const designOf = new Map(visuals.map((v) => [v.contentItemId, v.design]));
+  // One infographic a piece (T6): his rule is one point per image.
+  const infoOf = new Map(visuals.filter((v) => v.infographic).map((v) => [v.contentItemId, v.infographic]));
   const visualIds = new Map<string, Partial<Record<ArtboardKind, string>>>();
   for (const v of visuals) {
     const k = ARTBOARD_OF[v.kind];
@@ -70,7 +72,7 @@ export default async function VisualPage({ params, searchParams }: PageProps<"/w
       brandName={brandName}
       logo={logo}
       // The words on the visuals carry no markdown emphasis (WhatsApp's *bold* and the like): lib/visual/markers.
-      items={items.map((i) => ({ id: i.id, format: i.format, hook: stripMarkers(i.hook), body: stripMarkers(i.body), cta: stripMarkers(i.cta), status: i.status, pillarName: i.pillarName, scheme: schemeOf.get(i.id) ?? null, design: designOf.get(i.id) ?? null, visuals: visualIds.get(i.id) ?? {} }))}
+      items={items.map((i) => ({ id: i.id, format: i.format, hook: stripMarkers(i.hook), body: stripMarkers(i.body), cta: stripMarkers(i.cta), status: i.status, pillarName: i.pillarName, scheme: schemeOf.get(i.id) ?? null, design: designOf.get(i.id) ?? null, infographic: infoOf.get(i.id) ?? null, visuals: visualIds.get(i.id) ?? {} }))}
       versions={versions}
       comments={comments}
       jobs={watching}

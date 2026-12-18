@@ -8,7 +8,7 @@ import { AgentDots, Badge, Choice, Modal, Segmented, Shortcut, SubmitButton, Tab
 import { RightDock, usePanels } from "@/components/project-panels";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { nodeToPngBlob, saveBlob, zipBlobs } from "@/lib/ui/png";
-import { deleteVisualsAction, generateVisualsAction, saveDesignAction } from "../pipeline-actions";
+import { deleteVisualsAction, generateVisualsAction, makeInfographicAction, saveDesignAction, saveInfographicAction } from "../pipeline-actions";
 import { Canvas, Artboard, type CanvasTool } from "@/components/canvas";
 import { CanvasHistory, EditableText, useCanvasHistory } from "@/components/canvas-edit";
 import { askRewriteAction, patchContentAction } from "../content/actions";
@@ -24,6 +24,10 @@ import { cssFamily, fontStack, type FontPlan, type FontSource } from "@/lib/visu
 import { CarouselFrames, PostImage, QuoteCard, schemesFrom, type Fonts, type RenderText, type Scheme } from "./visual-layouts";
 import { lookCheck, type LookResult } from "@/lib/visual/look-check";
 import type { PictureMode } from "@/lib/visual/design";
+import { INFOGRAPHIC_KINDS, KIND_LABEL as INFO_LABEL, KIND_LAYOUT as INFO_LAYOUT, type Infographic, type InfographicKind } from "@/lib/visual/infographic";
+import { DEFAULT_TOKENS } from "@/lib/visual/tokens";
+import { InfographicBoard } from "./infographic-layouts";
+import { InfographicEditor } from "./infographic-editor";
 import { patchForSlide, slidesOf, type Slide } from "@/lib/visual/slides";
 import { exportBase } from "@/lib/visual/export";
 import type { VisualComment } from "@/lib/data/visual-comments";
@@ -44,6 +48,8 @@ import type { Box } from "@/lib/visual/region-types";
 type Item = {
   id: string; format: string; hook: string; body: string; cta: string; status: string; pillarName: string | null;
   scheme: number | null; design: Design | null;
+  /** The parts of this piece's infographic, where it has one (T6). */
+  infographic: Infographic | null;
   /** The image_assets row of each visual, for comments. */
   visuals: Partial<Record<ArtboardKind, string>>;
 };
@@ -801,6 +807,43 @@ function Board({ tenantId, projectId, brandName, logo, items, palette, fonts, fo
     }
     return files;
   };
+  /**
+   * Make or remake a piece's infographic (T6). The kind is left to the
+   * selector unless the person names one -- his card says not to run the
+   * selector when they have.
+   */
+  const remakeInfographic = async (i: Item, kind?: InfographicKind) => {
+    setBusy(`${i.id}:info`);
+    try {
+      const out = await makeInfographicAction(tenantId, projectId, i.id, kind ?? null);
+      // A refusal here is usually his rule 8 -- a figure that is not in the
+      // piece -- so it is said in full rather than reduced to "couldn't".
+      if (out.error) toast(out.error, "danger");
+      else {
+        toast(out.because ? `Drawn. ${out.because}` : "Drawn.");
+        router.refresh();
+      }
+    } catch {
+      toast("Couldn't draw that. Try again.", "danger");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** An edit to the parts, made by hand rather than redrawn. */
+  const saveParts = async (i: Item, info: Infographic) => {
+    setBusy(`${i.id}:info`);
+    try {
+      const out = await saveInfographicAction(tenantId, projectId, i.id, info);
+      if (out.error) toast(out.error, "danger");
+      else { toast("Saved."); router.refresh(); }
+    } catch {
+      toast("Couldn't save those. Try again.", "danger");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   /** The whole set: post image, quote card and every carousel frame, as one zip. */
   const exportSet = async (i: Item, slides: Slide[]) => {
     const fmt = formatByKey(i.format);
@@ -961,6 +1004,10 @@ function Board({ tenantId, projectId, brandName, logo, items, palette, fonts, fo
                 design={designOf(focus)}
                 onTweak={(t, label) => changeDesign(focus, { ...designOf(focus), tweaks: t }, label)}
                 onOptions={(kind) => setOptions({ item: focus, kind })}
+                onInfographic={(kind) => remakeInfographic(focus, kind)}
+                onSaveParts={(info) => saveParts(focus, info)}
+                infoBusy={busy === `${focus.id}:info`}
+                hasInfographic={!!focus.infographic}
                 onReset={() => changeDesign(focus, DEFAULT_DESIGN, "reset design", 0)}
                 onApplyAll={() => {
                   const d = designOf(focus);
@@ -1243,6 +1290,37 @@ function Board({ tenantId, projectId, brandName, logo, items, palette, fonts, fo
                       </Artboard>
                       {headingNote("quote")}
                       </div>
+                      {i.infographic ? (
+                      <div className="shrink-0" style={{ width: DISPLAY_W }} data-canvas-bg="1">
+                      <Artboard
+                        label={`Infographic · ${INFO_LABEL[i.infographic.kind]}`}
+                        meta="4:5 · 1080×1350"
+                        width={DISPLAY_W}
+                        spill={spill}
+                        actions={
+                          <>
+                            <button type="button" className={btnClass("ghost", "sm")} onClick={() => remakeInfographic(i)} disabled={busy === `${i.id}:info`}>
+                              {busy === `${i.id}:info` ? "Drawing…" : "Redraw"}
+                            </button>
+                            <ExportButton busy={busy === `${i.id}:infographic`} onClick={() => exportOne(i, "post", `${i.id}:infographic`, 1080, 1350)} />
+                          </>
+                        }
+                      >
+                        <InfographicBoard
+                          info={i.infographic}
+                          w={1080}
+                          h={1350}
+                          s={sc}
+                          t={d.tweaks}
+                          tokens={DEFAULT_TOKENS}
+                          fonts={{ display: fp.display, body: fp.accent }}
+                          brand={brandName}
+                          frameRef={frameRef(`${i.id}:infographic`)}
+                        />
+                      </Artboard>
+                      <p className="label-mono text-ink-faint mt-2">{i.infographic.items.length} {i.infographic.items.length === 1 ? "part" : "parts"}</p>
+                      </div>
+                      ) : null}
                       {usesCarousel && (
                       <div className="shrink-0" style={{ width: slides.length * 170 + (slides.length - 1) * 8 + 16 }} data-canvas-bg="1">
                       <Artboard
@@ -1329,9 +1407,15 @@ function Board({ tenantId, projectId, brandName, logo, items, palette, fonts, fo
 
 // ---- live tweaks ------------------------------------------------------------------
 
-function TweakPanel({ item, design, onTweak, onOptions, onReset, onApplyAll, canApplyAll }: {
+function TweakPanel({ item, design, onTweak, onOptions, onReset, onApplyAll, canApplyAll, onInfographic, onSaveParts, infoBusy, hasInfographic }: {
   item: Item; design: Design; onTweak: (t: Tweaks, label: string) => void; onOptions: (kind: ArtboardKind) => void;
   onReset: () => void; onApplyAll: () => void; canApplyAll: boolean;
+  /** Make or remake this piece's infographic. No kind: his selector chooses (T6). */
+  onInfographic: (kind?: InfographicKind) => void;
+  /** An edit made by hand to the parts. */
+  onSaveParts: (info: Infographic) => void;
+  infoBusy: boolean;
+  hasInfographic: boolean;
 }) {
   const t = design.tweaks;
   const set = <K extends keyof Tweaks>(k: K, v: Tweaks[K], label: string) => onTweak({ ...t, [k]: v }, label);
@@ -1373,6 +1457,36 @@ function TweakPanel({ item, design, onTweak, onOptions, onReset, onApplyAll, can
             </button>
           );
         })}
+      </div>
+
+      {/* Infographics (T6). "Work it out" runs his selector; the list is for
+          when the person has already decided, which his card says not to
+          override. */}
+      <div className="flex flex-col gap-1.5">
+        <p className="text-xs font-medium">Infographic</p>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" onClick={() => onInfographic()} disabled={infoBusy} className={btnClass("secondary", "sm")}>
+            {infoBusy ? "Drawing…" : hasInfographic ? "Redraw" : "Work it out"}
+          </button>
+          {INFOGRAPHIC_KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => onInfographic(k)}
+              disabled={infoBusy}
+              className="min-h-9 px-2.5 rounded-sm border border-hairline hover:border-line text-xs"
+              title={INFO_LAYOUT[k]}
+            >
+              {INFO_LABEL[k]}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-ink-faint leading-relaxed">
+          A stat or a chart needs a figure that is already in the piece. Nothing here invents one.
+        </p>
+        {/* Editable after generation, which is the reason the model writes
+            parts rather than a picture: these can be corrected in place. */}
+        {item.infographic ? <InfographicEditor info={item.infographic} onSave={onSaveParts} busy={infoBusy} /> : null}
       </div>
 
       <div className="flex flex-wrap gap-2">

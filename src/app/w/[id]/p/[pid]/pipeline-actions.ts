@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actionProjectScope } from "@/lib/auth/workspace";
-import { deleteVisuals, generateVisuals, saveDesign } from "@/lib/data/pipeline";
+import { deleteInfographic, deleteVisuals, generateVisuals, saveDesign, saveInfographic } from "@/lib/data/pipeline";
+import { makeOne } from "@/lib/pipeline/infographic";
+import { userMessage } from "@/lib/ai/errors";
+import { parseInfographic, type InfographicKind } from "@/lib/visual/infographic";
 import { parseDesign, type Design } from "@/lib/visual/design";
 import { recordDesignChange } from "@/lib/data/design-training";
 import { getProject } from "@/lib/data/projects";
@@ -52,4 +55,49 @@ export async function generateVisualsAction(fd: FormData): Promise<void> {
   });
   revalidatePath(base, "layout");
   redirect(`${base}/visual?generated=${n}`);
+}
+
+/**
+ * Make one infographic for a piece (T6). The kind is chosen by the selector
+ * unless the person named one -- his card says not to run the selector then.
+ */
+export async function makeInfographicAction(
+  tenantId: string,
+  projectId: string,
+  contentItemId: string,
+  kind?: InfographicKind | null,
+): Promise<{ error?: string; because?: string }> {
+  const scope = await actionProjectScope(tenantId, projectId);
+  let out;
+  try {
+    out = await makeOne(scope, contentItemId, kind ?? null);
+  } catch (e) {
+    return { error: userMessage(e) };
+  }
+  if ("error" in out) return { error: out.error };
+  await saveInfographic(scope, contentItemId, out.info, 0);
+  revalidatePath(`/w/${tenantId}/p/${projectId}/visual`);
+  return { because: out.because };
+}
+
+/** An edit to the parts, made by hand on the canvas. */
+export async function saveInfographicAction(
+  tenantId: string,
+  projectId: string,
+  contentItemId: string,
+  info: unknown,
+): Promise<{ error?: string }> {
+  const scope = await actionProjectScope(tenantId, projectId);
+  const clean = parseInfographic(info);
+  if (!clean) return { error: "That infographic has no title, or nothing in it." };
+  await saveInfographic(scope, contentItemId, clean, 0);
+  revalidatePath(`/w/${tenantId}/p/${projectId}/visual`);
+  return {};
+}
+
+/** Take a piece's infographic away. */
+export async function deleteInfographicAction(tenantId: string, projectId: string, contentItemId: string): Promise<void> {
+  const scope = await actionProjectScope(tenantId, projectId);
+  await deleteInfographic(scope, contentItemId);
+  revalidatePath(`/w/${tenantId}/p/${projectId}/visual`);
 }
