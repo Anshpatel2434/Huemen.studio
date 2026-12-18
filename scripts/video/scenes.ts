@@ -41,6 +41,26 @@ const CURSOR = `
     setTimeout(() => { r.style.opacity = '0'; r.style.transform = 'translate(-18px,-18px) scale(.4)'; }, 340); };
 })()`.replace(/«/g, "'").replace(/»/g, "'");
 
+/**
+ * Wait until the page stops changing, then move on.
+ *
+ * A fixed sleep after "Draft it" left 28 seconds of frozen screen in the
+ * first cut: the draft finished streaming and the scene sat there until the
+ * timer ran out. Generation time is not knowable in advance, so this watches
+ * the text instead of guessing -- it returns once the page has held still for
+ * `calm`, or when `cap` is reached, whichever comes first.
+ */
+async function settle(page: Page, cap = 45000, calm = 2100): Promise<void> {
+  const step = 700;
+  let last = "", still = 0, spent = 0;
+  while (spent < cap) {
+    await sleep(step);
+    spent += step;
+    const now = await page.evaluate(() => document.body.innerText.length + "|" + document.body.innerText.slice(-80));
+    if (now === last) { still += step; if (still >= calm) return; } else { still = 0; last = now; }
+  }
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 class Driver {
@@ -221,24 +241,23 @@ const SCENES: Scene[] = [
       // mistake: it showed a request being made and called it a piece being
       // written. Carry on through the angle to the Content step, which is
       // where the copy actually streams in.
-      await sleep(5000);
+      await settle(p, 9000, 1200);
       await d.click("The mistake most people make", "*");
       await sleep(1200);
       await d.click("Save and open Content", "button, a");
-      await sleep(6000);
+      await settle(p, 10000, 1200);
       // Content opens on a choice of who writes it. "Draft it" appears twice:
       // once on the mode chip, once on the button that starts the draft.
       await d.clickLast("Draft it", "button");
-      await sleep(30000);
-      await p.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
-      await sleep(1500);
+      await settle(p, 45000);
+      await sleep(1200);
     },
   },
   {
     id: "s4", task: "T4 · T11", title: "The facts gate refuses a claim nothing supports",
     url: (c) => `/w/${c.tenantId}/p/${c.projectId}/content?item=${c.itemId}`,
     play: async (d, p) => {
-      await sleep(2600);
+      await settle(p, 6000, 1000);
       const body = await d.bodyField();
       if (body) {
         await d.clickAt(body.x, body.y);
@@ -248,7 +267,8 @@ const SCENES: Scene[] = [
         await sleep(1100);
       } else { console.log("      · no body field"); }
       await d.click("Approve", "button");
-      await sleep(6000);
+      await settle(p, 9000, 1200);
+      await sleep(2600);
     },
   },
   {
@@ -257,7 +277,7 @@ const SCENES: Scene[] = [
     play: async (d, p) => {
       // The design panel opens with the piece: nothing to click first, and the
       // Type size control is a role=slider div, not a native range input.
-      await sleep(3000);
+      await settle(p, 6000, 1200);
       const track = await p.evaluate(() => {
         const el = [...document.querySelectorAll('[role=slider]')]
           .map((e) => ({ e, r: e.getBoundingClientRect() }))
@@ -271,9 +291,10 @@ const SCENES: Scene[] = [
       });
       if (track) {
         await d.drag({ x: track.mid, y: track.y }, { x: track.left, y: track.y });
-        await sleep(4500);
+        // Long enough to read the score falling, not long enough to stall.
+        await settle(p, 6000, 1200);
+        await sleep(1800);
       } else { console.log("      · no type-size slider in view"); }
-      await sleep(1500);
     },
   },
 ];
