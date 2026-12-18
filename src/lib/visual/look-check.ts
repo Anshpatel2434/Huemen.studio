@@ -18,6 +18,8 @@
  * never blocks a download.
  */
 import { contrast, isNeutral, paint } from "./schemes";
+import { checkCanvasFloor } from "./legibility";
+import { renderedPx, SIGNOFF_MULTIPLIER, SMALLEST_MULTIPLIER } from "./design";
 
 export type LookVerdict = "on" | "drift" | "off";
 export interface LookFinding { verdict: LookVerdict; text: string }
@@ -46,6 +48,12 @@ export interface LookInput {
   drawnIn?: boolean;
   /** How the text fitted its frames, measured in the browser. "clamped": some text was cut off with an ellipsis. */
   fit?: "ok" | "shrunk" | "clamped";
+  /**
+   * The artboard's rendered width, so the legibility floor can be measured
+   * rather than assumed (T7). Left out: the floor is not checked, which is
+   * what happened before it existed.
+   */
+  canvasWidth?: number;
 }
 
 export const contrastRatio = contrast;
@@ -90,6 +98,25 @@ export function lookCheck(input: LookInput): LookResult {
 
   if (input.tweaks.accent === "bold" && contrast(input.scheme.accent, p.bg) < 3) {
     flag("drift", "The accent is too faint on this ground to carry the words, so the words stay in your ink colour.");
+  }
+
+  // ---- the legibility floor (T7, 07-visual-system/legibility-floor.md) ----
+  // His rule, measured: "Smallest text on a 1080-wide canvas: 24", scaled to
+  // whatever this canvas actually is. The type-size slider goes down to 0.8,
+  // which takes the eyebrow to 23px at 1080 -- under his floor, and nothing
+  // caught it until now (18 December).
+  if (input.canvasWidth) {
+    const floor = checkCanvasFloor({
+      width: input.canvasWidth,
+      type: [
+        { role: "smallest", px: renderedPx(SMALLEST_MULTIPLIER, input.canvasWidth, input.tweaks.scale), label: "The eyebrow line" },
+        { role: "smallest", px: renderedPx(SIGNOFF_MULTIPLIER, input.canvasWidth, input.tweaks.scale), label: "The sign-off" },
+      ],
+    });
+    // Reported, not blocking -- the same standing as every other look
+    // finding, which never stops a download. His rule is stronger ("a fail
+    // sends the visual back"); that is noted in docs as still open.
+    for (const x of floor) flag("off", `${x.check}: ${x.detail}`);
   }
 
   const words = input.headline.trim().split(/\s+/).filter(Boolean).length;

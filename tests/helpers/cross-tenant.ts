@@ -57,6 +57,8 @@ export interface Target {
   assetId: string;
   ideaId: string;
   knowledgeId: string;
+  /** A design proposal of A's, waiting for an answer (T7). */
+  designSignalId: string;
   slotId: string;
   offerId: string;
   pillarId: string;
@@ -217,6 +219,23 @@ export async function newKnowledge(scope: SessionScope & { tenantId: string }): 
   return id!;
 }
 
+/** A design proposal of A's, already past the threshold so it is answerable. */
+export async function newDesignSignal(scope: SessionScope & { tenantId: string }): Promise<string> {
+  void scope;
+  // Written as the owner, like every other fixture here: the row only has to
+  // exist and be answerable, so the case can aim a person of B at it. The
+  // value stays a real number and stays unique, because accepting parses it
+  // and the table is unique on (tenant, kind, value).
+  const value = (1 + Math.random() / 10).toFixed(6);
+  return (
+    await one<{ id: string }>(
+      `INSERT INTO design_signals (tenant_id, kind, value, count, status)
+       VALUES ($1, 'scale', $2, 4, 'proposed') RETURNING id`,
+      [scope.tenantId, value],
+    )
+  ).id;
+}
+
 export async function newSlot(scope: SessionScope & { tenantId: string }, pillarId: string | null): Promise<string> {
   const tag = randomUUID().slice(0, 6);
   await addCalendarEntry(scope, { date: "2030-01-15", pillarId, channel: "linkedin", topic: `${MARK} slot ${tag}`, hookAngle: `${MARK} hook`, cta: "Book a call" });
@@ -323,6 +342,7 @@ export async function buildFixture(): Promise<Fixture> {
   const incomingKey = await newIncoming(A);
   const ideaId = await newIdea(scopeA);
   const knowledgeId = await newKnowledge(scopeA);
+  const designSignalId = await newDesignSignal(scopeA);
   const slotId = await newSlot(scopeA, pillarId);
   const offerId = await newOffer(scopeA);
   const proposalId = (await one<{ id: string }>(
@@ -366,7 +386,7 @@ export async function buildFixture(): Promise<Fixture> {
   const commentId = await newComment(A, itemId, visualId, clientA);
 
   const a: Target = {
-    tenantId: A, projectId: PA, itemId, generationId, assetId, ideaId, knowledgeId, slotId, offerId, pillarId, pillar2Id, sampleId,
+    tenantId: A, projectId: PA, itemId, generationId, assetId, ideaId, knowledgeId, designSignalId, slotId, offerId, pillarId, pillar2Id, sampleId,
     proposalId, signalId, incomingKey, jobId, visualId, commentId, memberId: spareA, coachId, assignedCoachId: coach2, version, workspaceStatus: "archived",
   };
   const aIds: Record<string, string> = {

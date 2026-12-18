@@ -1193,6 +1193,10 @@ function Board({ tenantId, projectId, brandName, logo, items, palette, fonts, fo
                   // A heading drawn into a picture is not checked by the app: never On brand on its own (lib/visual/look-check).
                   drawnIn: (["post", "quote", "carousel"] as ArtboardKind[]).some((k) => pictureFor(i, k)?.mode === "with_text"),
                   fit: fits[i.id],
+                  // The width the file is actually exported at, so the
+                  // legibility floor is measured against the real thing and
+                  // not the size of the artboard on screen (T7).
+                  canvasWidth: fmt.frame.w,
                 });
                 return (
                   <section key={i.id} data-piece={i.id} data-canvas-focus={isFocus ? "1" : undefined} data-canvas-bg="1" onPointerDownCapture={() => setFocusId(i.id)} className={`rounded-xs ${isFocus ? "outline outline-2 outline-accent outline-offset-[14px]" : ""}`}>

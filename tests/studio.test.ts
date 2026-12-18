@@ -8,6 +8,8 @@ import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { withTenantSession } from "@/db/session";
+import { DESIGN_THRESHOLD, decideDesignProposal, learnedTweaks, listDesignProposals, recordDesignChange } from "@/lib/data/design-training";
+import { DEFAULT_TWEAKS } from "@/lib/visual/design";
 import { createProject, deleteProject, getProject, unlockStage, type ProjectScope } from "@/lib/data/projects";
 import { generateContentFromPillars, generateVisuals, listVisuals, parsePillarLines } from "@/lib/data/pipeline";
 import { appPool } from "@/db/pool";
@@ -85,6 +87,62 @@ describe("studio data paths are tenant-isolated", () => {
     expect(await listIdeas(B)).toEqual([]);
     expect(await listCalendar(B, "2026-01-01", "2026-12-31")).toEqual([]);
     expect(await listOffers(B)).toEqual([]);
+  });
+});
+
+describe("the design system learns (T7)", () => {
+  it("a correction repeated becomes a proposal, and a yes changes where the next piece starts", async () => {
+    if (!dbReachable) return;
+    // A workspace needs somewhere to keep the answer: a visual identity, which
+    // hangs off a brand profile.
+    // Written inside each tenant's own session: RLS is forced on both tables,
+    // so there is no way in from outside a tenant, which is the point.
+    for (const t of [A.tenantId, B.tenantId]) {
+      await withTenantSession({ tenantId: t, userId: null, isPlatformAdmin: false }, async (c) => {
+        const bp = (await c.query<{ id: string }>("INSERT INTO brand_profiles (tenant_id) VALUES ($1) RETURNING id", [t])).rows[0].id;
+        await c.query("INSERT INTO visual_identities (tenant_id, brand_profile_id) VALUES ($1, $2)", [t, bp]);
+      });
+    }
+
+    // Under the threshold it is still counting: a run of experiments is not a
+    // decision, so nothing is offered back.
+    for (let i = 0; i < DESIGN_THRESHOLD - 1; i++) {
+      await recordDesignChange(A, { ...DEFAULT_TWEAKS, scale: 1.1 });
+    }
+    expect(await listDesignProposals(A)).toEqual([]);
+
+    await recordDesignChange(A, { ...DEFAULT_TWEAKS, scale: 1.1 });
+    const proposed = await listDesignProposals(A);
+    expect(proposed).toHaveLength(1);
+    expect(proposed[0].says).toContain("110%");
+
+    // B must not see, nor be able to answer, a proposal about A's look.
+    expect(await listDesignProposals(B)).toEqual([]);
+    expect(await decideDesignProposal(B, proposed[0].id, true)).toBe(false);
+    expect((await learnedTweaks(A)).scale).toBe(DEFAULT_TWEAKS.scale);
+
+    // A's own yes lands. Asserted on the value read back, not on the SQL:
+    // jsonb_set creates only the last element of a path, so a nested write can
+    // report success and change nothing (18 December).
+    expect(await decideDesignProposal(A, proposed[0].id, true)).toBe(true);
+    expect((await learnedTweaks(A)).scale).toBe(1.1);
+    expect(await listDesignProposals(A)).toEqual([]);
+    // B's own defaults are untouched by A's training.
+    expect((await learnedTweaks(B)).scale).toBe(DEFAULT_TWEAKS.scale);
+  });
+
+  it("a no changes nothing and does not come straight back", async () => {
+    if (!dbReachable) return;
+    for (let i = 0; i < DESIGN_THRESHOLD; i++) {
+      await recordDesignChange(A, { ...DEFAULT_TWEAKS, align: "center" });
+    }
+    const p = (await listDesignProposals(A)).find((x) => x.kind === "align");
+    expect(p).toBeTruthy();
+    expect(await decideDesignProposal(A, p!.id, false)).toBe(true);
+    expect((await learnedTweaks(A)).align).toBe(DEFAULT_TWEAKS.align);
+    // Correcting it once more does not put the same question back.
+    await recordDesignChange(A, { ...DEFAULT_TWEAKS, align: "center" });
+    expect((await listDesignProposals(A)).some((x) => x.kind === "align")).toBe(false);
   });
 });
 

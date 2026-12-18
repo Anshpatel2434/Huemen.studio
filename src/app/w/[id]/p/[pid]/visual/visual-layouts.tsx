@@ -27,6 +27,7 @@
  * scheme's own colours. Every layout takes one the same way.
  */
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { TYPE_BASE, TYPE_UNIT } from "@/lib/visual/design";
 import type { CarouselLayout, PictureMode, PostLayout, QuoteLayout, Tweaks } from "@/lib/visual/design";
 import { contrast, onBand, paint, schemesFrom, type Paint, type Scheme } from "@/lib/visual/schemes";
 
@@ -60,7 +61,9 @@ export function Frame({ w, h, bg, fg, children, frameRef, style }: { w: number; 
  * template was drawn at on a `base`-px-wide board (300 for posts and quote
  * cards, 170 for a carousel frame), so the original look is unchanged there.
  */
-const fz = (n: number, t: Tweaks | null, base = 300) => `${((n * 16 * 100) / base * (t?.scale ?? 1)).toFixed(3)}cqw`;
+// The ramp lives in lib/visual/design so the legibility floor measures the
+// same numbers these draw with (T7).
+const fz = (n: number, t: Tweaks | null, base = TYPE_BASE) => `${((n * TYPE_UNIT * 100) / base * (t?.scale ?? 1)).toFixed(3)}cqw`;
 const rem = (n: number, t: Tweaks) => fz(n, t);
 const MONO = "var(--font-mono)";
 

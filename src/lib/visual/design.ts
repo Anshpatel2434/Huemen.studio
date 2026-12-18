@@ -10,6 +10,27 @@
  */
 import { formatUsesCarousel } from "@/lib/content/formats";
 
+/*
+ * The type ramp the artboards draw with (visual-layouts `fz`).
+ *
+ * Here rather than in the layout file because the legibility floor has to
+ * measure it, and a floor that reads a different ramp from the one that draws
+ * is a floor that passes a visual nobody can read. Sizes are set in `cqw`, a
+ * percentage of the artboard's own width, so the rendered pixel size is
+ * arithmetic and needs no browser.
+ */
+export const TYPE_UNIT = 16;
+export const TYPE_BASE = 300;
+/** The smallest multiplier any template uses: the eyebrow line. */
+export const SMALLEST_MULTIPLIER = 0.5;
+/** The sign-off, the next smallest. */
+export const SIGNOFF_MULTIPLIER = 0.6;
+
+/** What a multiplier renders to, in pixels, on a canvas this wide at this type scale. */
+export function renderedPx(multiplier: number, canvasWidth: number, scale = 1): number {
+  return (multiplier * TYPE_UNIT * canvasWidth) / TYPE_BASE * scale;
+}
+
 export const POST_LAYOUTS = [
   { key: "statement", label: "Statement", about: "One line, room to breathe, a mark and the name." },
   { key: "split", label: "Split", about: "The line on top, a colour band carrying the name." },

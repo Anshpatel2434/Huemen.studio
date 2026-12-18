@@ -58,10 +58,12 @@ describe("the shelf is his card, field for field", () => {
 });
 
 describe("the shelf reaches the prompt", () => {
-  it("is a section of the one context block, at a version of its own", () => {
+  it("is a section of the one context block", () => {
     const ctx = buildBrandContext({ knowledge: [shelf()] });
     expect(ctx.serialized).toContain("## WHAT THEY KNOW");
-    expect(CONTEXT_VERSION).toBe(12);
+    // The exact number is pinned once, in tests/layer1-core; here it only has
+    // to be at or past the version the shelf arrived in.
+    expect(CONTEXT_VERSION).toBeGreaterThanOrEqual(12);
   });
 
   it("carries the card: kind, what it is for, and whether it may be quoted", () => {

@@ -294,6 +294,43 @@ to reuse, so it is not put in the prompt at all.
 
 ---
 
+## 4h. The design system, and training it (T7)
+
+**The legibility floor catches a real fault.**
+
+1. Open any project's **Visual** step.
+2. In the design panel, drag **Type size** to its lowest setting (80%).
+3. The look check should turn **Off brand** and say, by measurement:
+   *"Smallest size for this kind of text: The eyebrow line renders at 23px;
+   the floor here is 24px."*
+4. Put it back to 100% (or press **Reset**) and the finding goes.
+
+That 24px is the client's own number, for a 1080-wide canvas. On a wider
+canvas the floor scales with it, because the rule is about what a thumbnail can
+resolve.
+
+**The system learns from a correction.**
+
+1. On a project's Visual step, change **Type size** (or Alignment, Accent,
+   Background) away from its default and let it save. Do this on four pieces —
+   it is counting the setting, so use the same one each time.
+2. Go to **Brand core › Visual** and scroll to **What it has noticed**.
+3. It should read: *"You have set type size to 110% on 4 pieces. Make it your
+   default?"*
+4. Press **Yes, learn it**. The card goes.
+5. Generate visuals for a piece that has none. It should start at the setting
+   you trained, not the house default.
+6. Press **No, leave it** on another, and correct that setting once more —
+   the same question should **not** come straight back.
+
+Nothing about a workspace's look changes without that yes. If a proposal ever
+applies itself, that is a bug, not a feature.
+
+**The token file.** On Brand core › Visual, press **Download tokens (JSON)**.
+It should now carry a `tokens` block (spacing, radius, shadow, leading,
+tracking, typeScale) and a `rules` block with the floor's own numbers — not
+just colours and fonts.
+
 ## 5. The renderer and exports (part of T4's block)
 
 In a workspace with visuals, go to **Export** and press **Make the files here**.
@@ -333,8 +370,8 @@ Then everything:
 npm run test
 ```
 
-**Expect: 1480 passing, 0 failing.** If anything is red, that is a real
-regression — the suite is fully green as of 17 December.
+**Expect: 1551 passing, 0 failing.** If anything is red, that is a real
+regression — the suite is fully green as of 18 December.
 
 ```powershell
 npm run typecheck
@@ -361,16 +398,13 @@ committed — the repository is public.
 
 ## What is NOT built, so you do not go looking
 
-Four of the thirteen tasks are done (**T1, T2, T12, T13**), plus **T10** in
-full and **T8** bar a conversation with Sahil. **T4 is part-done.** These have
-not started:
+Done: **T1, T2, T5, T10, T12, T13**, plus **T8** bar a conversation with
+Sahil. **T3, T4 and T7** are part-done. These have not started:
 
 | | Task | Why it is not done |
 |---|---|---|
-| **T3** | Declutter the dashboard and editor | Not started |
-| **T6** | Infographics | Blocked on T7 |
-| **T7** | A trainable design system | Not started |
-| **T9** | Onboarding builds the whole core | Blocked on T7 and T8 |
+| **T6** | Infographics | Was blocked on T7; now unblocked |
+| **T9** | Onboarding builds the whole core | Was blocked on T7 and T8; T8's code is done |
 | **T11** | Operating rules as product rules | Not started |
 
 **T4's open half**, smaller again: the judge rebalance is done (section 4e)
@@ -384,6 +418,13 @@ written and tested but wired to nothing.
 shelf item contradicts the facts on file, cannot offer "you have told me this
 three times, shall I keep it?", and does not read `admired.md` for structure
 when planning a piece.
+
+**T7 is mostly built** (section 4h): the design system past colour and type,
+his legibility floor as a measurement, and a training loop a person answers.
+Still open there — the floor **reports rather than stops**, where his own rule
+is "a fail sends the visual back"; the page-text half of the floor is not yet
+wired to the document exports; and we have no template for the visual kinds
+that are T6's job (stat card, chart, comparison, timeline, framework diagram).
 
 **T8's last box is a conversation, not code:** re-share the brain modelling with
 Sahil for alignment before building further on it.

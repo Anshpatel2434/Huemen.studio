@@ -51,12 +51,13 @@ import { PUBLIC, endpointKeys } from "./helpers/endpoints";
 import { jar } from "./helpers/next-request";
 import {
   MARK, RUN, OBJECT_KEYS, SESSION_COOKIE, buildFixture, changedParts, dbReachable, describeOutcome, dropFixture, fingerprint, form,
-  leaksOf, newAsset, newIdea, newIncoming, newItem, newKnowledge, newOffer, newOrgCoach, newPillar, newProject, newSample, newSlot, one, ownerDb,
+  leaksOf, newAsset, newIdea, newDesignSignal, newIncoming, newItem, newKnowledge, newOffer, newOrgCoach, newPillar, newProject, newSample, newSlot, one, ownerDb,
   refused, request, runAs, textOf, watched, type Fixture, type Outcome, type Person, type Target,
 } from "./helpers/cross-tenant";
 
 import * as brand from "@/app/w/[id]/brand/actions";
 import * as knowledge from "@/app/w/[id]/brand/knowledge/actions";
+import * as designTraining from "@/app/w/[id]/brand/visual/training-actions";
 import * as pillars from "@/app/w/[id]/brand/pillars/actions";
 import * as voice from "@/app/w/[id]/brand/voice/actions";
 import * as check from "@/app/w/[id]/check/actions";
@@ -172,6 +173,17 @@ const P = (t: Target, rest = "") => `/w/${t.tenantId}/p/${t.projectId}${rest}`;
   });
   on(f, knowledge, "deleteKnowledgeAction", (fn, t) => fn(form({ tenantId: t.tenantId, id: t.knowledgeId })), {
     fresh: async (fx) => ({ knowledgeId: await newKnowledge(fx.scopeA) }),
+  });
+}
+
+// -- workspace: training the design system (T7) -------------------------------------------
+// A proposal is a change to A's own look. A person of B must not be able to
+// answer it, in either direction: accepting writes a default into A's visual
+// identity, and declining takes A's choice away from them.
+{
+  const f = "src/app/w/[id]/brand/visual/training-actions.ts";
+  on(f, designTraining, "decideDesignProposalAction", (fn, t) => fn(t.tenantId, t.designSignalId, true), {
+    fresh: async (fx) => ({ designSignalId: await newDesignSignal(fx.scopeA) }),
   });
 }
 

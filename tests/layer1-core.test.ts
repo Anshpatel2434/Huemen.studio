@@ -46,10 +46,11 @@ describe("the Visual Core", () => {
   it("reaches the prompt through the one context builder", () => {
     const ctx = buildBrandContext({ visualIdentity: { palette: ["#FF3429"], coreLines: visualCoreLines(core) } });
     // Pinned on purpose: a change to the block's shape has to be noticed and
-    // agreed, not absorbed. 12 since the person's own shelf joined the block
-    // (WHAT THEY KNOW, T5); 11 since the System Brain's method did (HOW THIS
-    // IS MADE). Both 17 December.
-    expect(CONTEXT_VERSION).toBe(12);
+    // agreed, not absorbed. 13 since the design system past colour and type
+    // joined the visual block (T7, 18 December); 12 since the person's own
+    // shelf did (WHAT THEY KNOW, T5); 11 since the System Brain's method did
+    // (HOW THIS IS MADE).
+    expect(CONTEXT_VERSION).toBe(13);
     expect(ctx.serialized).toContain("Colour use: #FF3429 for Headlines and buttons only");
     expect(ctx.serialized).toContain("Motifs: A red dot");
   });

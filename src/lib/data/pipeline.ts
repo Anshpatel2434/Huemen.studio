@@ -14,6 +14,7 @@
  */
 import "server-only";
 import { withTenantSession } from "@/db/session";
+import { learnedTweaks } from "./design-training";
 import { loadBrandContext } from "@/lib/context/context-loader";
 import { generateText } from "@/lib/ai";
 import { userMessage } from "@/lib/ai/errors";
@@ -142,6 +143,9 @@ export interface VisualRow {
 export async function generateVisuals(scope: ProjectScope, opts: { scheme: number; approvedOnly: boolean }): Promise<number> {
   const items = (await listContent(scope)).filter((c) => (opts.approvedOnly ? c.status === "approved" : true));
   if (items.length === 0) throw new Error("no content to design");
+  // Where a piece with no design of its own starts: the house defaults, or
+  // what this workspace has trained them to (T7).
+  const learned = await learnedTweaks(scope);
   await withTenantSession(scope, async (c) => {
     for (const it of items) {
       // A regenerate redraws with a new scheme; the layouts and tweaks the
@@ -152,7 +156,9 @@ export async function generateVisuals(scope: ProjectScope, opts: { scheme: numbe
           [it.id, scope.projectId],
         )
       ).rows[0]?.params;
-      const design = parseDesign(kept);
+      // A piece that already has a design keeps it; a new one starts from the
+      // trained defaults.
+      const design = parseDesign(kept ?? { tweaks: learned });
       // Pictures stay: a regenerate redraws the templates, not the pictures they
       // carry. Each template row is updated IN PLACE (same id), so the comments
       // pinned to it survive; deleting and re-inserting cascaded them away

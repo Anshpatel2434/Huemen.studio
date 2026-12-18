@@ -200,6 +200,49 @@ flaky. Approving goes through it — the save writes `edited` and the gate grant
 `approved`, so there is no second door — and a held piece keeps its reason on
 the row, because the page revalidates and client state would not survive it.
 
+## The design system, and how it learns (T7)
+
+A design system is more than a palette and two fonts. `visual_identities.core`
+carries a **token set** (`lib/visual/tokens`): spacing scale, corners, shadows,
+line height, letter spacing and the type scale. It is jsonb, so the shape grows
+without a migration a field, and `parseTokens` never trusts what it reads.
+
+**The defaults are the client's own legibility floor**, not a house opinion, so
+a workspace that has configured nothing still renders something that passes it.
+
+`lib/visual/legibility` is that floor as code: two tables — one for an image on
+a fixed canvas, one for running text read on a screen — checked by arithmetic.
+Type minimums scale with the canvas width, because the floor is about what a
+thumbnail can resolve. Contrast is **4.5:1 for all text with no large-text
+exception**, which is the client's rule and is stricter than WCAG.
+
+The type ramp (`TYPE_UNIT`, `TYPE_BASE`, `renderedPx`) lives in
+`lib/visual/design` and is used by both the artboards and the floor. Keep it
+that way: a floor reading a different ramp from the one that draws is a floor
+that passes a visual nobody can read.
+
+The floor currently **reports** rather than blocks, like every other look
+finding. The client's own rule is stronger ("a fail sends the visual back") —
+open decision.
+
+### The training loop
+
+`design_signals` (migration 0035) counts what a person keeps correcting away
+from the defaults, keyed on the value they corrected *to*, so a proposal can be
+said back as a sentence. At `DESIGN_THRESHOLD` it becomes a card on Brand core
+› Visual; a yes writes it into `core.defaults`, which is where the next piece's
+design starts (`learnedTweaks`, read in `generateVisuals`). A no is kept, so the
+same question does not return immediately.
+
+This is deliberately the same arrangement as the voice half
+(`voice_edit_signals` → `voice_pack_proposals`): one pattern to maintain, not
+two. **Nothing changes a workspace's look without the person saying yes.**
+
+> Note for anyone extending this: `jsonb_set` creates only the **last** element
+> of its path. Writing `core.defaults.scale` when `defaults` does not exist
+> silently changes nothing and still reports success. Assert on the value read
+> back, never on the SQL.
+
 ## The knowledge shelf (T5)
 
 [`lib/data/knowledge`](../src/lib/data/knowledge.ts), `knowledge_items`

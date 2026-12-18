@@ -3,6 +3,8 @@
  * the brand read off its own website, and the token file a designer or another
  * tool can take away. Pure: no I/O, client-safe.
  */
+import { parseTokens, tokenLines, type DesignTokens } from "./tokens";
+import { CANVAS_FLOOR, PAGE_FLOOR } from "./legibility";
 import { decodeEntities } from "@/lib/integrations/text";
 
 export interface VisualCore {
@@ -20,6 +22,12 @@ export interface VisualCore {
   references?: string[];
   /** What the reference designs say, read by the vision model and matched to the voice (look_read). */
   look?: LookReading;
+  /**
+   * The rest of the design system (T7): spacing, corners, shadows, line
+   * height, letter spacing and the type scale. Unset means the defaults,
+   * which are read off his legibility floor -- see lib/visual/tokens.
+   */
+  tokens?: Partial<DesignTokens>;
 }
 
 /**
@@ -356,6 +364,23 @@ export interface VisualTokens {
   photoStyle: string | null;
   imageNotes: string | null;
   templates: { key: string; label: string; width: number; height: number }[];
+  /**
+   * The rest of the system (T7): spacing, corners, shadows, line height,
+   * letter spacing and the type scale. This file is what a designer or another
+   * tool is handed, so leaving these out was the whole of his complaint --
+   * "if all these are not there, and there is no information on how to use
+   * it... the design will be very average".
+   */
+  tokens: DesignTokens;
+  /**
+   * The rules the output is measured against, from his legibility floor, so
+   * whoever picks the file up gets the numbers and not only the look.
+   */
+  rules: {
+    canvas: typeof CANVAS_FLOOR;
+    page: typeof PAGE_FLOOR;
+    note: string;
+  };
 }
 
 /** The ground and accent are the first two colours by convention (visual-form). */
@@ -389,6 +414,12 @@ export function visualTokens(input: {
     photoStyle: input.core.photoStyle ?? null,
     imageNotes: input.imageStyleNotes || null,
     templates: TEMPLATE_KIT.map((t) => ({ ...t })),
+    tokens: parseTokens(input.core.tokens),
+    rules: {
+      canvas: CANVAS_FLOOR,
+      page: PAGE_FLOOR,
+      note: "Type sizes are for a 1080-wide canvas and scale with the width. Contrast is 4.5:1 for all text, with no large-text exception, because a phone shrinks the image. Checked by measurement on the rendered file.",
+    },
   };
 }
 
@@ -401,6 +432,12 @@ export function visualCoreLines(core: VisualCore | null | undefined): string[] {
   if (core.layout) out.push(`Layout: ${core.layout}`);
   if (core.motifs) out.push(`Motifs: ${core.motifs}`);
   if (core.photoStyle) out.push(`Photo and illustration style: ${core.photoStyle}`);
+  // The system past colour and type (T7). Always carried, because the
+  // defaults are his legibility floor and a model writing a visual as code
+  // needs numbers rather than adjectives -- "if all these are not there, and
+  // there is no information on how to use it, the design will be very
+  // average" (03:21).
+  out.push(...tokenLines(parseTokens(core.tokens)));
   out.push(...lookLines(core.look));
   return out;
 }
