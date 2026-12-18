@@ -186,3 +186,54 @@ describe("tenant isolation via RLS (INV-1)", () => {
     });
   });
 });
+
+/**
+ * The invariant itself, swept rather than sampled (added with T9).
+ *
+ * The cases above prove isolation for the tables they name. This one asks the
+ * database the general question: is there ANY tenant table without row-level
+ * security actually enabled and forced? A new table that forgets it is the one
+ * bug class we cannot ship, and until now nothing would have caught it -- T9
+ * added two tables, and two migrations earlier would have gone unchecked.
+ *
+ * FORCE matters as much as ENABLE: without it the owning role bypasses every
+ * policy, so a table can look protected and not be.
+ */
+describe("every tenant table, not just the ones with a case", () => {
+  it("has row-level security enabled AND forced", async () => {
+    if (!dbReachable) return;
+    const rows = await withTenantSession(
+      { tenantId: null, userId: null, isPlatformAdmin: true },
+      async (c) =>
+        (
+          await c.query<{ table_name: string; enabled: boolean; forced: boolean }>(
+            `SELECT c.relname AS table_name, c.relrowsecurity AS enabled, c.relforcerowsecurity AS forced
+               FROM pg_class c
+               JOIN pg_namespace n ON n.oid = c.relnamespace
+               JOIN information_schema.columns col
+                 ON col.table_name = c.relname AND col.table_schema = n.nspname
+              WHERE n.nspname = 'public' AND c.relkind = 'r' AND col.column_name = 'tenant_id'
+              ORDER BY c.relname`,
+          )
+        ).rows,
+    );
+    expect(rows.length).toBeGreaterThan(10);
+    const unprotected = rows.filter((r) => !r.enabled || !r.forced);
+    expect(unprotected.map((r) => `${r.table_name} (enabled=${r.enabled}, forced=${r.forced})`)).toEqual([]);
+  });
+
+  it("covers the tables T9 added", async () => {
+    if (!dbReachable) return;
+    const names = await withTenantSession(
+      { tenantId: null, userId: null, isPlatformAdmin: true },
+      async (c) =>
+        (
+          await c.query<{ relname: string }>(
+            `SELECT relname FROM pg_class
+              WHERE relname IN ('brand_people', 'brand_decisions') AND relrowsecurity AND relforcerowsecurity`,
+          )
+        ).rows.map((r) => r.relname).sort(),
+    );
+    expect(names).toEqual(["brand_decisions", "brand_people"]);
+  });
+});

@@ -3,6 +3,9 @@ import { workspaceScope } from "@/lib/auth/workspace";
 import { firstPieceStale } from "@/lib/voice/lifecycle";
 import { listSamples, loadPackForWorkspace } from "@/lib/data/voice-pack";
 import { loadFoundation, loadVisualIdentity } from "@/lib/data/foundation";
+import { listDecisions, listPeople, loadCore } from "@/lib/data/brand-core";
+import type { SentenceKey } from "@/lib/brand/core";
+import { OffersScreen, PositionScreen, RulesScreen } from "./core-screens";
 import { listContent } from "@/lib/data/content";
 import { checkText } from "@/lib/data/check";
 import { getProject } from "@/lib/data/projects";
@@ -71,6 +74,58 @@ export default async function OnboardingPage({ params, searchParams }: PageProps
           ? <NameScreen tenantId={id} saved={{ name, niche: f.niche }} suggested={{ name: site?.profile?.name || site?.title || "", niche: site?.profile?.whatTheyDo || firstSentence(site?.description ?? "") }} />
           : <AudienceScreen tenantId={id} saved={{ audience: f.audience, offers: f.offers, positioning: f.positioning }} /* Site suggestions only until this screen has been answered once: after that an empty optional field is the person's choice, not a gap to refill (2026-11-17). */
             suggested={site?.profile && reached <= screenIndex("audience") ? { audience: site.profile.audience, offers: site.profile.offers, positioning: site.profile.positioning } : undefined} />;
+      }
+
+      case "position": {
+        const [f, core] = await Promise.all([loadFoundation(scope), loadCore(scope)]);
+        const name = p.displayName.toLowerCase() === session.email.toLowerCase() ? "" : p.displayName;
+        return (
+          <PositionScreen
+            tenantId={id}
+            saved={{
+              name: core.who.name || name,
+              role: core.who.role || f.niche,
+              edition: core.who.edition,
+              brandMode: core.who.brandMode,
+              sentences: Object.fromEntries(Object.entries(core.sentences).map(([k, v]) => [k, v!.text])) as Partial<Record<SentenceKey, string>>,
+              against: core.against?.text ?? "",
+              reader: core.reader?.text ?? "",
+              promises: core.promises.length ? core.promises.map((x) => x.text) : ["", "", ""],
+              proofPoint: core.proofPoint?.text ?? "",
+              hardRules: core.hardRules.length ? core.hardRules.map((x) => x.text) : [""],
+            }}
+          />
+        );
+      }
+
+      case "offers": {
+        const f = await loadFoundation(scope);
+        // Pricing was folded into the offers summary on the way in, so it is
+        // split back out here rather than being shown twice or lost.
+        const lines = (f.offers ?? "").split("\n");
+        const priced = lines.findIndex((l) => l.startsWith("Pricing: "));
+        return (
+          <OffersScreen
+            tenantId={id}
+            saved={{
+              offers: (priced >= 0 ? lines.slice(0, priced) : lines).join("\n").trim(),
+              pricing: priced >= 0 ? lines[priced].slice("Pricing: ".length) : "",
+            }}
+          />
+        );
+      }
+
+      case "rules": {
+        const [people, decisions] = await Promise.all([listPeople(scope), listDecisions(scope)]);
+        return (
+          <RulesScreen
+            tenantId={id}
+            saved={{
+              people: people.map((x) => ({ name: x.name, whoTheyAre: x.whoTheyAre, mayBeNamed: x.mayBeNamed, mayBeDescribed: x.mayBeDescribed })),
+              decisions: decisions.map((d) => ({ subject: d.subject, decision: d.decision })),
+            }}
+          />
+        );
       }
 
       case "writing": {

@@ -200,6 +200,52 @@ flaky. Approving goes through it — the save writes `edited` and the gate grant
 `approved`, so there is no second door — and a held piece keeps its reason on
 the row, because the page revalidates and client state would not survive it.
 
+## The Personal Brand Core (T9)
+
+His `_template/CORE.md` — "read first, every time. One page" — is
+`lib/brand/core` (pure) and `lib/data/brand-core` (storage, migration 0037).
+It **leads the context block**, ahead of the brand foundation.
+
+### Lines are not strings
+
+Every line carries one of his three marks:
+
+| Mark | Means | May be |
+|---|---|---|
+| `passed` | A named test, run by a named person | relied on in a piece |
+| `candidate` | Our reading, from their files | used to shape a draft, reported as open |
+| `needs` | Not answered | named as a gap, never invented |
+
+`parseLine` **refuses to let a line claim `passed`** unless it names both the
+test and who ran it; without them it falls back to `candidate`. Drop that and
+the mark becomes decoration, which loses the only thing separating what the
+person confirmed from what we guessed for them.
+
+Everything typed into onboarding is written `candidate`. A form has run no
+test and named nobody. Marking it `passed` would be a lie with the shape of
+provenance.
+
+The block says the rule once and tags lines `[candidate]`; repeating the full
+sentence per line cost ~1,000 characters of every prompt and taught nothing.
+
+### Who may be named
+
+`brand_people` is his `who-may-be-named.md`, and he writes that "the Judge's
+question 2 reads this file". `namingAnswer` returns **`ask`** for anyone not
+listed — never `yes`. "Not on the list means not named." The block instructs
+the model to write `[CONFIRM: may they be named?]` rather than the name.
+
+### If you add a screen to onboarding
+
+Two things bit when T9 added three:
+
+- `resumeScreen` resolved to **hardcoded indices** that were positions in the
+  old seven-screen list. Resolve by name (`screenIndex("draft")`), never by
+  number.
+- Each screen is reached by the previous one's `advanceAction`. Insert a
+  screen and the one before it still skips past. `tests/brand-core.test.ts`
+  now fails if any screen is unreachable.
+
 ## Infographics (T6)
 
 An infographic is an artboard like a post image: a row on `image_assets` with

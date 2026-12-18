@@ -1,3 +1,4 @@
+import { coreLines, type BrandCore } from "@/lib/brand/core";
 import { cutAtSentence } from "./cut";
 
 /**
@@ -39,7 +40,7 @@ import { cutAtSentence } from "./cut";
  * check also carries their aspiration, so a draft aimed where they want to
  * sound isn't marked down for not matching their old writing.
  */
-export const CONTEXT_VERSION = 13; // 13: the design system past colour and type reaches the prompt (T7) -- spacing scale, corners, shadows, line height, letter spacing and the type scale, as numbers, defaulted off his legibility floor (lib/visual/tokens); 12: the person's own shelf reaches the prompt (T5, knowledge/) -- each item's card, their notes' text, and in the block itself his three rules: their views are theirs, a fact in a note is not a fact on file, someone else's work is a source to name and never text to reuse; 11: the System Brain reaches the prompt — the house rule, the recipe, the format card and the drills a recipe names, chosen per task by lib/brain/select, with anything the job asked for and the brain has not got written in as a gap rather than filled; 10: the visual block carries the reading of their reference designs (look, visual direction matched to the voice, what pictures avoid; lib/visual/core lookLines); 9: the rewrite and the reply blocks carry their stories and proofs (the facts rule names them), offers and pillars go to 12, the samples are cut at a sentence past 1,500 characters, and every cap that bites is a warning; 8: the measured length for the platform is in the block and, with the em-dash rule, on `writing` for the code-owned contract; 7: offers carry what is included and how they are priced; 6: Visual Core, beliefs, pillars and strategy answers are in the block (no task input carries brand data)
+export const CONTEXT_VERSION = 14; // 14: the Personal Brand CORE leads the block (T9) -- his "read first, every time" page, with each line's mark carried so a candidate can shape a draft but is never stated as settled, the questions nobody has answered named as [NEEDS] rather than invented, plus who may be named ("not on the list means not named") and the decisions made once; 13: the design system past colour and type reaches the prompt (T7) -- spacing scale, corners, shadows, line height, letter spacing and the type scale, as numbers, defaulted off his legibility floor (lib/visual/tokens); 12: the person's own shelf reaches the prompt (T5, knowledge/) -- each item's card, their notes' text, and in the block itself his three rules: their views are theirs, a fact in a note is not a fact on file, someone else's work is a source to name and never text to reuse; 11: the System Brain reaches the prompt — the house rule, the recipe, the format card and the drills a recipe names, chosen per task by lib/brain/select, with anything the job asked for and the brain has not got written in as a gap rather than filled; 10: the visual block carries the reading of their reference designs (look, visual direction matched to the voice, what pictures avoid; lib/visual/core lookLines); 9: the rewrite and the reply blocks carry their stories and proofs (the facts rule names them), offers and pillars go to 12, the samples are cut at a sentence past 1,500 characters, and every cap that bites is a warning; 8: the measured length for the platform is in the block and, with the em-dash rule, on `writing` for the code-owned contract; 7: offers carry what is included and how they are priced; 6: Visual Core, beliefs, pillars and strategy answers are in the block (no task input carries brand data)
 
 /** What the context is for (spec 01 §3 load order). Undefined reads as "write". */
 export type ContextTask = "write" | "rewrite" | "check" | "reply";
@@ -200,6 +201,29 @@ export interface BrandContextInput {
    * is one context block and one function that builds it (INV-2).
    */
   knowledge?: KnowledgeInput[] | null;
+  /**
+   * The Personal Brand CORE (T9): his "read first, every time" page.
+   *
+   * It comes in whole, with each line's mark intact, because the mark is the
+   * point -- a passed line may be relied on, a candidate may only shape a
+   * draft. Flattening it to strings here would lose the difference between
+   * what the person confirmed and what we guessed for them.
+   */
+  core?: BrandCore | null;
+  /**
+   * Who may be named (T9). His rule: "Not on the list means not named."
+   * The Judge's safety question reads the same list.
+   */
+  people?: NamingInput[] | null;
+  /** Decided once, used every time (T9): only the ones actually answered. */
+  decisions?: { subject: string; decision: string }[] | null;
+}
+
+/** One row of his who-may-be-named table, as the prompt needs it. */
+export interface NamingInput {
+  name: string;
+  mayBeNamed: "yes" | "no" | "ask";
+  mayBeDescribed: boolean;
 }
 
 /**
@@ -680,6 +704,32 @@ function serialize(input: BrandContextInput, warnings: string[]): string {
   const vg = input.voiceGuide ?? {};
   const vi = input.visualIdentity ?? {};
   const lines: string[] = [];
+
+  // "Read first, every time. One page." -- his CORE.md. It leads the block
+  // because everything after it is detail about a person this says who is.
+  if (input.core) {
+    const core = coreLines(input.core);
+    if (core.length) lines.push("## CORE — read first", ...core, "");
+  }
+
+  if (input.people?.length) {
+    lines.push("## WHO MAY BE NAMED");
+    for (const p of input.people) {
+      const may = p.mayBeNamed === "yes" ? "may be named"
+        : p.mayBeNamed === "no" ? "must NOT be named"
+        : "ASK FIRST — write [CONFIRM: may they be named?] instead of the name";
+      const desc = p.mayBeDescribed ? "; may be described without the name" : "";
+      lines.push(`  - ${p.name}: ${may}${desc}`);
+    }
+    // His rule, stated rather than implied: an absent name is not permission.
+    lines.push("Anyone not on this list is not named. Write [CONFIRM: may they be named?] and carry on.", "");
+  }
+
+  if (input.decisions?.length) {
+    lines.push("## DECIDED ONCE, USED EVERY TIME");
+    for (const d of input.decisions) lines.push(`  - ${d.subject}: ${d.decision}`);
+    lines.push("");
+  }
 
   lines.push("## BRAND FOUNDATION");
   if (nonEmpty(bp.niche)) lines.push(`Niche: ${bp.niche!.trim()}`);

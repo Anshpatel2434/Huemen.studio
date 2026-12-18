@@ -62,7 +62,7 @@ function Dots({ at }: { at: ScreenKey }) {
  * The split screen. `actions` go under the question (Continue first);
  * `panel` is the one thing to do on this screen.
  */
-function Split({ tenantId, at, back, title, sub, actions, panel, wide }: {
+export function Split({ tenantId, at, back, title, sub, actions, panel, wide }: {
   tenantId: string; at: ScreenKey; back?: ScreenKey; title: ReactNode; sub?: ReactNode; actions: ReactNode; panel: ReactNode; wide?: boolean;
 }) {
   return (
@@ -99,12 +99,12 @@ function Split({ tenantId, at, back, title, sub, actions, panel, wide }: {
 
 const cta = `${btnClass("primary", "lg")} w-full max-w-[20rem]`;
 const quiet = "min-h-11 px-3 text-sm text-ink-muted underline underline-offset-4 decoration-line hover:text-ink";
-const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
+export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
   <div className={`bg-paper border border-hairline rounded-2xl p-5 sm:p-6 ${className}`}>{children}</div>
 );
 
 /** Continue: shows its own progress, and never fires twice. */
-function Go({ label, busy, disabled, onClick, note }: { label: string; busy?: string | false; disabled?: boolean; onClick: () => void; note?: ReactNode }) {
+export function Go({ label, busy, disabled, onClick, note }: { label: string; busy?: string | false; disabled?: boolean; onClick: () => void; note?: ReactNode }) {
   return (
     <>
       <button type="button" className={cta} disabled={disabled || !!busy} aria-busy={!!busy} onClick={onClick}>
@@ -263,7 +263,7 @@ export function SiteScreen({ tenantId, found: initial }: { tenantId: string; fou
 // 2 · Name  ·  3 · Audience
 // =============================================================================
 
-function Field({ label, hint, from, children }: { label: string; hint?: string; from?: boolean; children: ReactNode }) {
+export function Field({ label, hint, from, children }: { label: string; hint?: string; from?: boolean; children: ReactNode }) {
   return (
     <label className="block text-left">
       <span className="flex items-baseline justify-between gap-3 mb-1.5">

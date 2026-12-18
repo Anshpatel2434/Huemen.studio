@@ -20,6 +20,8 @@ import { platformLines, platformRule } from "@/lib/voice/platforms";
 import { visualCoreLines } from "@/lib/visual/core";
 import { loadBrain } from "@/lib/brain/load";
 import { knowledgeForContext } from "@/lib/data/knowledge";
+import { listDecisions, listPeople, settled } from "@/lib/data/brand-core";
+import { parseCore } from "@/lib/brand/core";
 
 /** How many offers and pillars the block carries (H2: the cap is recorded when it bites). */
 const OFFERS_MAX = 12;
@@ -54,6 +56,12 @@ export async function loadBrandContext(
   // brain: it is short, it is theirs, and the complaint was that it existed
   // and never reached anything.
   const knowledge = await knowledgeForContext(scope);
+  // The CORE, who may be named, and the decisions made once (T9). Loaded for
+  // every task like the shelf: his page is "read first, every time", and a
+  // naming rule that only some tasks see is a naming rule that leaks.
+  const [people, decisions] = await Promise.all([listPeople(scope), listDecisions(scope)]);
+  const naming = people.map((x) => ({ name: x.name, mayBeNamed: x.mayBeNamed, mayBeDescribed: x.mayBeDescribed }));
+  const decided = settled(decisions).map((d) => ({ subject: d.subject, decision: d.decision }));
   let voicePack: VoicePackInput | null = null;
   const caps: ContextCap[] = [];
   if (pack) {
@@ -79,7 +87,7 @@ export async function loadBrandContext(
       )
     ).rows[0];
 
-    if (!bp) return buildBrandContext({ language, voicePack, platform, task, caps, brain, knowledge });
+    if (!bp) return buildBrandContext({ language, voicePack, platform, task, caps, brain, knowledge, people: naming, decisions: decided });
 
     const vg = (
       await c.query(`SELECT * FROM voice_guides WHERE brand_profile_id = $1 LIMIT 1`, [bp.id])
@@ -119,6 +127,9 @@ export async function loadBrandContext(
       platform,
       brain,
       knowledge,
+      core: parseCore(bp.core),
+      people: naming,
+      decisions: decided,
       task,
       caps,
       brandProfile: {

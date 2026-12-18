@@ -306,9 +306,13 @@ const P = (t: Target, rest = "") => `/w/${t.tenantId}/p/${t.projectId}${rest}`;
   on(f, onb, "sitePagesAction", (fn, t) => fn(t.tenantId), { ok: returns((v) => isOk(v) || isNotOk(v)) });
   on(f, onb, "siteProofsAction", (fn, t) => fn(t.tenantId, { projects: [0], testimonials: [0] }), { ok: returns((v) => isOk(v) || isNotOk(v)) });
   on(f, onb, "nameAction", (fn, t) => fn(t.tenantId, { name: "A person", niche: "studios" }), { ok: writesAndRedirects(/\/onboarding\?s=audience$/) });
-  on(f, onb, "audienceAction", (fn, t) => fn(t.tenantId, { audience: "founders", offers: "coaching", positioning: "plain" }), { ok: writesAndRedirects(/\/onboarding\?s=writing$/) });
+  on(f, onb, "audienceAction", (fn, t) => fn(t.tenantId, { audience: "founders", offers: "coaching", positioning: "plain" }), { ok: writesAndRedirects(/\/onboarding\?s=position$/) });
+  // T9: the CORE, what it sells, and the rules decided once.
+  on(f, onb, "positionAction", (fn, t) => fn(t.tenantId, { name: "A person", role: "strategist", edition: null, brandMode: null, sentences: { belief: "plain beats clever" }, against: "jargon", reader: "a founder", promises: ["one"], proofPoint: "", hardRules: ["never name a client unasked"] }), { ok: writesAndRedirects(/\/onboarding\?s=writing$/) });
+  on(f, onb, "offersAction", (fn, t) => fn(t.tenantId, { offers: "coaching", pricing: "£100" }), { ok: writesAndRedirects(/\/onboarding\?s=rules$/) });
+  on(f, onb, "rulesAction", (fn, t) => fn(t.tenantId, { people: [{ name: "Dana", whoTheyAre: "client", mayBeNamed: "no", mayBeDescribed: true }], decisions: [{ subject: "Hashtags", decision: "none" }] }), { ok: writesAndRedirects(/\/onboarding\?s=draft$/) });
   on(f, onb, "lookAction", (fn, t) => fn(t.tenantId, ["#123456", "#abcdef"]), { ok: writesAndRedirects(/\/onboarding\?s=words$/) });
-  on(f, onb, "wordsAction", (fn, t) => fn(t.tenantId, ["plain", "direct"]), { ok: writesAndRedirects(/\/onboarding\?s=draft$/) });
+  on(f, onb, "wordsAction", (fn, t) => fn(t.tenantId, ["plain", "direct"]), { ok: writesAndRedirects(/\/onboarding\?s=offers$/) });
   on(f, onb, "guideSeenAction", (fn, t) => fn(t.tenantId));
 }
 

@@ -8,6 +8,9 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { actionActor } from "@/lib/auth/workspace";
+import { parseCore, SENTENCES, type CoreLine, type SentenceKey, type BRAND_MODES, type EDITIONS } from "@/lib/brand/core";
+import { saveCore, savePerson, saveDecision } from "@/lib/data/brand-core";
+import { loadFoundation } from "@/lib/data/foundation";
 import {
   answer, completeOnboarding, dropOpener, finishIngest, ingestPieces, markIngesting, requirePack, resolveCard, resumeStep,
   saveAbout, saveDials, setBenchmarks, setGuardrailRule, setNeverWords, setSources, setWorkMode, setWriteFor,
@@ -490,7 +493,75 @@ export async function nameAction(tenantId: string, v: { name: string; niche: str
 export async function audienceAction(tenantId: string, v: { audience: string; offers: string; positioning: string }) {
   const { scope, actor } = await actionActor(tenantId);
   await saveAbout(scope, actor, await requirePack(scope), { audience: v.audience, offers: v.offers, positioning: v.positioning });
+  await advanceAction(tenantId, "position");
+}
+
+/**
+ * The CORE (T9). His four sentences, what the work stands against, the reader,
+ * the promises, the proof point and the hard rules.
+ *
+ * Everything written here is marked `candidate`, never `passed`. His rule is
+ * that a passed line names the test it survived and who ran it; an answer typed
+ * into a form has done neither. Confirming lines is a later, deliberate act --
+ * and until then the context block carries each one labelled as open, which is
+ * exactly what he asked for.
+ */
+export interface CoreForm {
+  name: string;
+  role: string;
+  edition: (typeof EDITIONS)[number] | null;
+  brandMode: (typeof BRAND_MODES)[number] | null;
+  sentences: Partial<Record<SentenceKey, string>>;
+  against: string;
+  reader: string;
+  promises: string[];
+  proofPoint: string;
+  hardRules: string[];
+}
+
+export async function positionAction(tenantId: string, v: CoreForm) {
+  const { scope } = await actionActor(tenantId);
+  const said = (t: string): CoreLine | null => (t.trim() ? { text: t.trim(), mark: "candidate" } : null);
+  const core = parseCore({
+    who: { name: v.name, role: v.role, edition: v.edition, brandMode: v.brandMode, valueWay: null },
+    sentences: Object.fromEntries(SENTENCES.map((s) => [s.key, said(v.sentences[s.key] ?? "")]).filter(([, l]) => l)),
+    against: said(v.against),
+    reader: said(v.reader),
+    promises: v.promises.map(said).filter(Boolean),
+    proofPoint: said(v.proofPoint),
+    hardRules: v.hardRules.map(said).filter(Boolean),
+    builtFrom: `Answered in onboarding, ${new Date().toISOString().slice(0, 10)}.`,
+  });
+  await saveCore(scope, core);
   await advanceAction(tenantId, "writing");
+}
+
+/** What it sells and what it costs (T9). */
+export async function offersAction(tenantId: string, v: { offers: string; pricing: string }) {
+  const { scope, actor } = await actionActor(tenantId);
+  const pack = await requirePack(scope);
+  const about = await loadFoundation(scope);
+  await saveAbout(scope, actor, pack, {
+    audience: about.audience,
+    positioning: about.positioning,
+    // Pricing joins the offers summary rather than getting a column of its
+    // own: his offers/ holds both, and the context block reads one field.
+    offers: [v.offers.trim(), v.pricing.trim() ? `Pricing: ${v.pricing.trim()}` : ""].filter(Boolean).join("\n"),
+  });
+  await advanceAction(tenantId, "rules");
+}
+
+/** Relationships and decisions (T9): who may be named, and what is decided once. */
+export async function rulesAction(
+  tenantId: string,
+  v: { people: { name: string; whoTheyAre: string; mayBeNamed: "yes" | "no" | "ask"; mayBeDescribed: boolean }[]; decisions: { subject: string; decision: string }[] },
+) {
+  const { scope } = await actionActor(tenantId);
+  for (const p of v.people) {
+    if (p.name.trim()) await savePerson(scope, { ...p, theirYesOn: null, notes: "" });
+  }
+  for (const d of v.decisions) await saveDecision(scope, { ...d, why: "" });
+  await advanceAction(tenantId, "draft");
 }
 
 /**
@@ -514,7 +585,7 @@ export async function lookAction(tenantId: string, colours: string[]) {
 export async function wordsAction(tenantId: string, picks: string[]) {
   const { scope, actor } = await actionActor(tenantId);
   await answer(scope, actor, await requirePack(scope), "C5", picks, { spoken: false });
-  await advanceAction(tenantId, "draft");
+  await advanceAction(tenantId, "offers");
 }
 
 /** The Getting started window opens itself once; after that it waits on the home page. */

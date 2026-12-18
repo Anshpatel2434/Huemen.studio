@@ -50,7 +50,7 @@ describe("the Visual Core", () => {
     // joined the visual block (T7, 18 December); 12 since the person's own
     // shelf did (WHAT THEY KNOW, T5); 11 since the System Brain's method did
     // (HOW THIS IS MADE).
-    expect(CONTEXT_VERSION).toBe(13);
+    expect(CONTEXT_VERSION).toBe(14);
     expect(ctx.serialized).toContain("Colour use: #FF3429 for Headlines and buttons only");
     expect(ctx.serialized).toContain("Motifs: A red dot");
   });

@@ -357,6 +357,34 @@ title, a label or a note and press **Save parts**; the artboard redraws. Only
 one item can be marked *This one carries the point* — selecting a second moves
 the mark rather than adding one.
 
+## 4j. The brand core in onboarding (T9)
+
+Onboarding is now ten screens. Sign in as a client whose setup is unfinished
+(locally `fresh@client.test`), or open
+`/w/<workspace>/onboarding?s=position` directly.
+
+1. **Position** asks his CORE: the four sentences, each with the test it has
+   to survive shown beside it; what the work stands against; the reader; three
+   promises; a proof point; hard rules.
+2. **Leave things blank on purpose.** The Continue note should say how many
+   sentences are still open and that it is allowed. Nothing should invent an
+   answer later — instead the generation context lists it under *NOT ANSWERED
+   YET*.
+3. **Offers** asks what you sell and what it costs. Left blank, nothing will
+   ever state a price.
+4. **Rules** asks who may be named, and his six decisions.
+
+**The check that matters.** Add a person and set them to **no**. Then generate
+anything. In Brand core the stored answer for a name you never added should be
+*ask*, not yes — "not on the list means not named". If a piece ever names
+someone who is not on that list with a yes, that is the most serious bug in
+this area.
+
+Everything typed here is stored as a **candidate**, never as confirmed: the
+context block marks those lines `[candidate]` and says they may shape a draft
+but are never stated as settled. That is correct, not a bug — nothing marks a
+line as passed yet.
+
 ## 5. The renderer and exports (part of T4's block)
 
 In a workspace with visuals, go to **Export** and press **Make the files here**.
@@ -396,7 +424,7 @@ Then everything:
 npm run test
 ```
 
-**Expect: 1584 passing, 0 failing.** If anything is red, that is a real
+**Expect: 1612 passing, 0 failing.** If anything is red, that is a real
 regression — the suite is fully green as of 18 December.
 
 ```powershell
@@ -424,12 +452,11 @@ committed — the repository is public.
 
 ## What is NOT built, so you do not go looking
 
-Done: **T1, T2, T5, T6, T10, T12, T13**, plus **T8** bar a conversation with
+Done: **T1, T2, T5, T6, T9, T10, T12, T13**, plus **T8** bar a conversation with
 Sahil. **T3, T4 and T7** are part-done. These have not started:
 
 | | Task | Why it is not done |
 |---|---|---|
-| **T9** | Onboarding builds the whole core | Was blocked on T7 and T8; both are now built |
 | **T11** | Operating rules as product rules | Not started |
 
 **T4's open half**, smaller again: the judge rebalance is done (section 4e)
