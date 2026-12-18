@@ -290,6 +290,13 @@ how your field works, a rule your company follows. Give it a title, leave
 **Expect:** it appears in the list above the form, and opens again for editing
 or removing.
 
+**Where a note does *not* show up, and this is on purpose.** It is not an idea
+and not a draft, so it will never appear on **Create**, under "From your
+ideas", or in the **Draft from your brief** dialog. A note is injected into the
+prompt server-side, on every generation, so nobody has to remember to attach
+it — that is the whole point of the shelf. The two ways to see it are the
+Knowledge tab you typed it into, and the block, below.
+
 **Then check it reaches a draft.** Draft a piece whose subject the note
 touches. Text only, no image spend.
 
@@ -308,8 +315,15 @@ on file.
 npm run brain:block -- <tenantId> proposal
 ```
 
-**Expect:** `version 12`, and a `## WHAT THEY KNOW` section holding your
-item's card, sitting above `## VOICE`.
+**Expect:** `version 14`, a list of the block's sections in order, and a
+`## WHAT THEY KNOW` section holding your item's card — kind and quoting rule
+in the heading, your note's text beneath it — sitting above `## VOICE`.
+
+Add a section name to see only that one, or `all` for the whole block:
+
+```powershell
+npm run brain:block -- <tenantId> proposal all
+```
 
 **One thing worth testing on purpose:** add an item with kind **Someone else's
 work** and put a distinctive sentence in its note. That sentence must never
