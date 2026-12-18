@@ -1,0 +1,77 @@
+/** The caption strip for each clip, plus the opening and closing cards. */
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { browserPath } from "@/lib/visual/render";
+
+const DIR = process.argv[2] ?? "scripts/video/out";
+const OUT = join(DIR, "chrome");
+const W = 1920, H = 1080, BAR = 150;
+const INK = "#08080A", ACCENT = "#FF3429", MUTED = "#8A8F98";
+const FONT = `-apple-system, "Segoe UI", Inter, system-ui, sans-serif`;
+const SERIF = `"Iowan Old Style", "Palatino Linotype", Georgia, serif`;
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const css = `*{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:${FONT};-webkit-font-smoothing:antialiased;color:#fff;overflow:hidden}
+  .ser{font-family:${SERIF};font-style:italic}
+  .eyebrow{font-size:21px;letter-spacing:.22em;text-transform:uppercase;color:${MUTED}}
+  h1{font-size:100px;line-height:1.04;font-weight:500;letter-spacing:-.03em}
+  .lede{font-size:30px;line-height:1.45;color:#C9CDD4;max-width:27ch}
+  .rule{width:92px;height:3px;background:${ACCENT}}`;
+
+const strip = (task: string, title: string) => `<!doctype html><meta charset="utf-8"><style>${css}
+  body{width:${W}px;height:${BAR}px;background:${INK};border-top:1px solid rgba(255,255,255,.10)}
+  .bar{height:${BAR}px;padding:0 72px;display:flex;align-items:center;gap:28px}
+  .tag{font-size:19px;letter-spacing:.16em;text-transform:uppercase;color:${ACCENT};
+    border:1px solid ${ACCENT};border-radius:999px;padding:10px 20px;white-space:nowrap}
+  .cap{font-size:36px;line-height:1.25;font-weight:450;letter-spacing:-.012em}
+  .mark{margin-left:auto;font-size:21px;color:${MUTED};letter-spacing:.04em}
+</style><div class="bar"><span class="tag">${esc(task)}</span>
+  <span class="cap">${esc(title)}</span><span class="mark">Hueman.studio</span></div>`;
+
+const card = (inner: string) => `<!doctype html><meta charset="utf-8"><style>${css}
+  body{width:${W}px;height:${H}px;background:${INK}}
+  .card{height:${H}px;display:flex;flex-direction:column;justify-content:center;padding:0 150px;gap:30px}
+  .rows{display:flex;gap:70px;margin-top:22px}
+  .n{font-size:62px;font-weight:500;letter-spacing:-.03em}
+  .nl{font-size:19px;letter-spacing:.14em;text-transform:uppercase;color:${MUTED};margin-top:10px}
+</style><div class="card">${inner}</div>`;
+
+const TITLE = card(`<p class="eyebrow">The Brand Professor · Build review</p>
+  <h1>Thirteen tasks,<br>and <span class="ser">what came of them.</span></h1>
+  <div class="rule"></div>
+  <p class="lede">Recorded in the running app. Nothing here is a mock-up or a still.</p>`);
+
+const END = card(`<p class="eyebrow">Where it stands</p>
+  <h1>All thirteen,<br><span class="ser">worked through.</span></h1>
+  <div class="rule"></div>
+  <div class="rows">
+    <div><div class="n">1629</div><div class="nl">tests passing</div></div>
+    <div><div class="n">368</div><div class="nl">cross-tenant checks</div></div>
+    <div><div class="n">104</div><div class="nl">test files</div></div>
+  </div>
+  <p class="lede" style="margin-top:14px">Open boxes are named in the tracker, not hidden.</p>`);
+
+async function main(): Promise<void> {
+  mkdirSync(OUT, { recursive: true });
+  const clips: { file: string; task: string; title: string }[] =
+    JSON.parse(readFileSync(join(DIR, "clips", "clips.json"), "utf8"));
+  const { launch } = await import("puppeteer-core");
+  const b = await launch({ executablePath: browserPath()!, headless: true, args: ["--no-sandbox", "--force-device-scale-factor=1"] });
+  const page = await b.newPage();
+
+  const shoot = async (html: string, name: string, w: number, h: number) => {
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+    await page.setContent(html, { waitUntil: "load" });
+    await new Promise((r) => setTimeout(r, 220));
+    await page.screenshot({ path: join(OUT, name) as `${string}.png`, omitBackground: false });
+    console.log(`  ✓ ${name}`);
+  };
+
+  await shoot(TITLE, "title.png", W, H);
+  await shoot(END, "end.png", W, H);
+  for (const c of clips) await shoot(strip(c.task, c.title), `${c.file.replace(".webm", "")}.png`, W, BAR);
+  await b.close();
+  writeFileSync(join(OUT, "clips.json"), JSON.stringify(clips, null, 2));
+}
+void main().catch((e) => { console.error(e); process.exit(1); });
