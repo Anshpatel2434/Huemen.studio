@@ -39,6 +39,18 @@ seeded accounts:
 **Never test against the four real accounts.** Everything here is the local
 Docker database, which `npm run db:reset` throws away.
 
+**Start from a clean slate.** The local database currently holds demo data
+left behind by development — a trained design default, a filled brand core, a
+couple of people on the naming list. For an honest walk, wipe it first and run
+the four commands above again:
+
+```powershell
+npm run db:reset
+```
+
+`db:reset` only drops and restarts the container; you still need `db:migrate`
+and `db:seed` after it.
+
 **What costs money.** Text generation runs on Groq's free tier, so drafting is
 free. **Image generation (RunPod) is not** — any button that makes a picture
 spends real money. Those steps are marked **£** below and are yours to decide
@@ -429,7 +441,7 @@ binary and the question is parked, by your call.
 npx vitest run tests/cross-tenant-endpoints.test.ts
 ```
 
-**Expect:** 346 passing. These are the merge gate. Every endpoint is asked for
+**Expect:** 368 passing. These are the merge gate. Every endpoint is asked for
 another tenant's data and must fail to read it.
 
 ```powershell
@@ -473,17 +485,17 @@ committed — the repository is public.
 
 ## What is NOT built, so you do not go looking
 
-Done: **T1, T2, T5, T6, T9, T10, T11, T12, T13**, plus **T8** bar a conversation with
-Sahil. **T3, T4 and T7** are part-done. These have not started:
+Done: **T1, T2, T5, T6, T9, T10, T11, T12, T13**, plus **T8** bar a
+conversation with Sahil. **T3, T4 and T7** are part-done. **Nothing is
+unstarted** — every task on the list has been worked.
 
-| | Task | Why it is not done |
-|---|---|---|
-
-**T4's open half**, smaller again: the judge rebalance is done (section 4e)
-and the five questions are on screen (section 4f). Still open there —
-`[NEEDS: …]` gap markers do not exist, the gate **reports rather than stops**
-(a failing piece can still be approved), and `canReturnAgain`/`handOver` are
-written and tested but wired to nothing.
+**T4's open half**, smaller again: the judge rebalance is done (section 4e),
+the five questions are on screen (section 4f), the `[NEEDS: …]` gap markers
+exist and hold the yes (section 4k, done in T11), and
+`canReturnAgain`/`handOver` are wired to the judge (T11). Still open there:
+the voice gate **reports rather than stops** — a piece that fails it can still
+be approved. That is a product decision, not an oversight; it is deliberately
+not taken unilaterally.
 
 **T5 is built** (section 4g): the knowledge shelf, which is the half of
 "memory" he pointed at. Still open there — the system cannot yet say when a
@@ -495,8 +507,18 @@ when planning a piece.
 his legibility floor as a measurement, and a training loop a person answers.
 Still open there — the floor **reports rather than stops**, where his own rule
 is "a fail sends the visual back"; the page-text half of the floor is not yet
-wired to the document exports; and we have no template for the visual kinds
-that are T6's job (stat card, chart, comparison, timeline, framework diagram).
+wired to the document exports. (The visual kinds it used to lack — stat card,
+chart, comparison, timeline, framework — were built in T6, section 4i.)
+
+**T6 is built** (section 4i). Still open there: a long process draws as one
+tall image rather than splitting itself into a carousel, and a chart is bars
+only.
+
+**T11 is built** (section 4k and `docs/operating-rules.md`). Still open there:
+his AI-writing *shapes* (the rule of three on repeat, the hedge pile, the
+summary ending) are not detected — he lists them separately precisely because
+they survive a word search. `no-hidden-persuasion` is **not** implemented on
+purpose: he parked it himself.
 
 **T8's last box is a conversation, not code:** re-share the brain modelling with
 Sahil for alignment before building further on it.
