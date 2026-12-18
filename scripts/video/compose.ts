@@ -1,5 +1,5 @@
 /**
- * Put the clips together: title, the app scenes, the checks, the end card.
+ * Put the clips together: title, the app scenes, the off-screen list, the end.
  *
  * Each clip keeps its own length and speed. Nothing here trims a slow moment
  * out of the middle of a take -- if a draft took eleven seconds to stream,
@@ -48,8 +48,7 @@ function main(): void {
   const read = (f: string): Clip[] =>
     existsSync(join(CLIPS, f)) ? (JSON.parse(readFileSync(join(CLIPS, f), "utf8")) as Clip[]) : [];
   const app = read("clips.json");
-  const checks = read("terminal.json");
-  if (!app.length && !checks.length) throw new Error("no clips to compose");
+  if (!app.length) throw new Error("no clips to compose");
 
   const order: string[] = [];
   // Names, not paths: the concat demuxer resolves each entry against the
@@ -71,13 +70,18 @@ function main(): void {
     }
   };
   place(app);
-  if (checks.length) {
-    const seg = `${String(n).padStart(2, "0")}.mp4`;
-    cardSeg(join(CH, "mid.png"), 4.0, join(WORK, seg));
+
+  // The work with no screen is listed, not filmed. Held long enough to read
+  // three rows without pausing: a card is only as useful as the time it is up.
+  const next = () => `${String(n).padStart(2, "0")}.mp4`;
+  const hold = (png: string, secs: number) => {
+    const seg = next();
+    cardSeg(join(CH, png), secs, join(WORK, seg));
     add(seg);
     n++;
-    place(checks);
-  }
+  };
+  if (existsSync(join(CH, "mid.png"))) hold("mid.png", 4.5);
+  for (let i = 1; existsSync(join(CH, `ledger-${i}.png`)); i++) hold(`ledger-${i}.png`, 9.5);
   const endSeg = `${String(n).padStart(2, "0")}.mp4`;
   cardSeg(join(CH, "end.png"), 5.5, join(WORK, endSeg));
   add(endSeg);

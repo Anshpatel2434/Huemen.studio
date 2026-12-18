@@ -53,12 +53,63 @@ const END = card(`<p class="eyebrow">Where it stands</p>
   <p class="lede" style="margin-top:14px">Open boxes are named in the tracker, not hidden.</p>`);
 
 
-/** Between the app clips and the ones with no screen to film. */
+/** Between the app clips and the work that has no screen. */
 const MID = card(`<p class="eyebrow">The other half</p>
   <h1>Some of it has<br><span class="ser">no screen.</span></h1>
   <div class="rule"></div>
-  <p class="lede">Tenant isolation, the load order, the key scan. Every command
-  below is spawned while the recording runs; the output arrives at its own speed.</p>`);
+  <p class="lede">Isolation, load order, selection, the judge. There is nothing
+  to film, so here is what each one changed.</p>`);
+
+/**
+ * The changes with no screen, as a list rather than a recording.
+ *
+ * Filming a terminal proved these run, at the cost of eighty seconds of
+ * someone else's command output. The claim is the useful part; the commands
+ * that back each line are in `docs/manual-check.md`, for anyone who wants to
+ * run them.
+ */
+const LEDGER: { label: string; claim: string }[] = [
+  {
+    label: "Tenant isolation",
+    claim: "368 cross-tenant reads, every one denied. A new server action with no case fails the build.",
+  },
+  {
+    label: "The load order · T8",
+    claim: "A write loads 18 files and 42,779 characters. A reply loads one. Not the whole brain every time.",
+  },
+  {
+    label: "Recipe selection · T10",
+    claim: "It picks a recipe by the condition it meets, or returns none and says why. His refusals stand.",
+  },
+  {
+    label: "The judge · T4",
+    claim: "Findings about where a line sits: zero. It reads the mechanics, not the shape.",
+  },
+  {
+    label: "One context builder",
+    claim: "Version 14, pinned in a single place. Every module calls it; none assembles its own.",
+  },
+  {
+    label: "The documents · T12 · T13",
+    claim: "His format cards mapped to ours, three mismatches settled. His four questions answered.",
+  },
+];
+
+const ledgerCard = (rows: typeof LEDGER, n: number, of: number) => card(`
+  <p class="eyebrow">What changed, off screen &nbsp;·&nbsp; ${n} of ${of}</p>
+  <div class="rule" style="margin:6px 0 10px"></div>
+  <div class="led">${rows.map((r) => `<div class="row">
+      <div class="lab">${esc(r.label)}</div>
+      <div class="claim">${esc(r.claim)}</div>
+    </div>`).join("")}</div>
+  <style>
+    .led{display:flex;flex-direction:column}
+    .row{display:flex;gap:56px;align-items:baseline;padding:30px 0;
+      border-bottom:1px solid rgba(255,255,255,.10)}
+    .row:last-child{border-bottom:0}
+    .lab{flex:0 0 400px;font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:${ACCENT}}
+    .claim{font-size:37px;line-height:1.3;font-weight:450;letter-spacing:-.015em;color:#fff}
+  </style>`);
 
 async function main(): Promise<void> {
   mkdirSync(OUT, { recursive: true });
@@ -83,6 +134,10 @@ async function main(): Promise<void> {
 
   await shoot(TITLE, "title.png", W, H);
   await shoot(MID, "mid.png", W, H);
+  const per = 3;
+  const pages = Math.ceil(LEDGER.length / per);
+  for (let i = 0; i < pages; i++)
+    await shoot(ledgerCard(LEDGER.slice(i * per, i * per + per), i + 1, pages), `ledger-${i + 1}.png`, W, H);
   await shoot(END, "end.png", W, H);
   for (const c of clips) await shoot(strip(c.task, c.title), `${c.file.replace(".webm", "")}.png`, W, BAR);
   await b.close();
