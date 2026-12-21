@@ -14,6 +14,27 @@
 import "server-only";
 import { withTenantSession, type SessionScope } from "@/db/session";
 import { drillsNamedIn, selectBrain, type BrainIndexEntry, type BrainTask, type Gap } from "./select";
+import { recentLessons } from "./lessons";
+
+/** Lessons ride into writing and rewriting, not into a check or a reply. */
+const LEARNS: BrainTask[] = ["write", "rewrite"];
+/** How many recent lessons one run carries. Lean on purpose (load-order rule). */
+const LESSON_LIMIT = 3;
+
+/** This workspace's recent lessons, as files the brain hands over. */
+async function lessonFiles(scope: SessionScope, task: BrainTask): Promise<LoadedBrainFile[]> {
+  if (!LEARNS.includes(task)) return [];
+  const lessons = await recentLessons(scope, LESSON_LIMIT);
+  return lessons.map((l) => ({
+    path: l.path,
+    title: l.title,
+    kind: "lesson",
+    why: "a recent job",
+    useWhen: null,
+    dontUseWhen: null,
+    body: l.body,
+  }));
+}
 
 export interface LoadedBrainFile {
   path: string;
@@ -83,10 +104,13 @@ export async function brainIndex(scope: SessionScope): Promise<BrainIndexEntry[]
 /** The files a run needs, in the order the rule gives. */
 export async function loadBrain(scope: SessionScope, input: LoadBrainInput): Promise<LoadedBrain> {
   const index = await brainIndex(scope);
+  const lessons = await lessonFiles(scope, input.task);
   if (index.length === 0) {
     // Said plainly rather than generating as though the brain were there:
     // every piece would be built from the brief alone and nothing would say so.
-    return { files: [], trimmed: [], gaps: [{ what: "the System Brain", lacks: "no craft, rules or format cards are in this run; nothing has been imported" }] };
+    // The workspace's own lessons still ride, if it has any -- they are its
+    // jobs, not the shared brain, and do not depend on an import having run.
+    return { files: lessons, trimmed: [], gaps: [{ what: "the System Brain", lacks: "no craft, rules or format cards are in this run; nothing has been imported" }] };
   }
 
   const chosen = selectBrain(index, input);
@@ -126,7 +150,10 @@ export async function loadBrain(scope: SessionScope, input: LoadBrainInput): Pro
     spent += r.body.length;
     files.push({ ...r, why: why.get(r.path) ?? "" });
   }
-  return { files, gaps, trimmed };
+  // Lessons come after the method: the craft is how the piece is made, the
+  // lessons are what the last jobs showed about making it. Few and small, so
+  // they ride outside the trim rather than pushing a drill out of the load.
+  return { files: [...files, ...lessons], gaps, trimmed };
 }
 
 async function bodies(
