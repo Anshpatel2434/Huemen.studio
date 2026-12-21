@@ -21,6 +21,7 @@ import type { ProjectScope } from "@/lib/data/projects";
 import { uniqueGaps } from "@/lib/brand/gaps";
 import { checkText } from "@/lib/data/check";
 import { updateContent } from "@/lib/data/content";
+import { writeLesson } from "@/lib/brain/lessons";
 import type { StageRecord } from "./stages";
 import { putStage } from "./record";
 
@@ -47,8 +48,8 @@ export type ShipResult = Shipped | ShipRefusal;
 export async function shipPiece(scope: ProjectScope, itemId: string): Promise<ShipResult> {
   const piece = await withTenantSession(scope, async (c) =>
     (
-      await c.query<{ hook: string | null; body: string | null; cta: string | null; channel: string; topic: string | null; pillar_id: string | null; pipeline: StageRecord[] | null }>(
-        `SELECT hook, body, cta, channel, topic, pillar_id, pipeline FROM content_items WHERE id = $1 AND project_id = $2`,
+      await c.query<{ hook: string | null; body: string | null; cta: string | null; channel: string; topic: string | null; pillar_id: string | null; recipe: string | null; pipeline: StageRecord[] | null }>(
+        `SELECT hook, body, cta, channel, topic, pillar_id, recipe, pipeline FROM content_items WHERE id = $1 AND project_id = $2`,
         [itemId, scope.projectId],
       )
     ).rows[0],
@@ -121,6 +122,14 @@ export async function shipPiece(scope: ProjectScope, itemId: string): Promise<Sh
   });
   const note = "Shipped. The facts check passed.";
   await putStage(scope, itemId, piece.pipeline, { stage: "ship", note });
+  // Log to Lessons (the pipeline's last step): what this job showed, kept for
+  // the workspace so the next write carries it. Never blocks the ship -- the
+  // piece is already approved; a lesson that fails to write is logged, not raised.
+  try {
+    await writeLesson(scope, { itemId, channel: piece.channel, recipe: piece.recipe, topic: piece.topic });
+  } catch (e) {
+    console.error("lesson not written", e);
+  }
   return { shipped: true, note };
 }
 
