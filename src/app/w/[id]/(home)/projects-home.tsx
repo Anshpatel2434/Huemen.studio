@@ -78,6 +78,14 @@ export function ProjectsHome({ tenantId, workspaceName, projects, view, initialQ
     { v: "all", label: "All projects" },
     { v: "archived", label: "Archived" },
   ];
+  // One window greets you, never a stack: the most relevant status only.
+  // Just finished > still setting up > a measure is due.
+  const notice: "justFinished" | "setup" | "rescan" | null =
+    view === "archived" ? null
+      : justFinished ? "justFinished"
+      : setupStep != null ? "setup"
+      : rescanDays != null ? "rescan"
+      : null;
 
   return (
     <div className="absolute inset-0 flex flex-col">
@@ -91,7 +99,7 @@ export function ProjectsHome({ tenantId, workspaceName, projects, view, initialQ
       </header>
 
       <div className="flex-1 overflow-y-auto">
-        {rescanDays != null && setupStep == null && view !== "archived" && (
+        {notice === "rescan" && (
           <section className="border-b border-hairline bg-field">
             <div className="page py-3 flex flex-wrap items-center gap-3">
               <p className="flex-1 min-w-0 text-sm">It&apos;s been {rescanDays} days since we measured your writing, and you&apos;ve published since. A fresh look keeps drafts close to how you sound now.</p>
@@ -99,7 +107,7 @@ export function ProjectsHome({ tenantId, workspaceName, projects, view, initialQ
             </div>
           </section>
         )}
-        {justFinished && view !== "archived" && (
+        {notice === "justFinished" && (
           <section role="status" className="border-b border-hairline bg-ok-soft">
             <div className="page py-4 flex flex-wrap items-center gap-3">
               <CheckCircle2 size={17} className="text-ok shrink-0" aria-hidden="true" />
@@ -111,7 +119,7 @@ export function ProjectsHome({ tenantId, workspaceName, projects, view, initialQ
             </div>
           </section>
         )}
-        {setupStep != null && view !== "archived" && (
+        {notice === "setup" && setupStep != null && (
           <section className="border-b border-hairline bg-accent-soft">
             <div className="page py-4 flex flex-wrap items-center gap-3">
               <p className="flex-1 min-w-0 text-sm">

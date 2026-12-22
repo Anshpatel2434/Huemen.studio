@@ -1,4 +1,4 @@
-import { Mic, ScanLine, Quote, Lock, AlertTriangle, CheckCircle2, Circle, Trash2, EyeOff, Eye, Download } from "lucide-react";
+import { Mic, ScanLine, Quote, Lock, AlertTriangle, CheckCircle2, Circle, Trash2, EyeOff, Eye, Download, ChevronRight } from "lucide-react";
 import { workspaceScope } from "@/lib/auth/workspace";
 import { listSamples, listVersions, loadPackForWorkspace, previewRescan } from "@/lib/data/voice-pack";
 import { coreState, diffPacks, rescanDue } from "@/lib/voice/lifecycle";
@@ -530,6 +530,15 @@ export default async function VoicePage({ params, searchParams }: PageProps<"/w/
           </Card>
         </GuardedForm>
 
+        {/* Reference and history: the measured per-platform blocks, the dials,
+            the corpus itself and the version log. All look-it-up material, so
+            it is folded away by default and the working cards stay up top. */}
+        <details className="group">
+          <summary className="list-none cursor-pointer border-t border-hairline pt-6 min-h-11 flex items-center gap-2 label-mono text-ink-faint hover:text-ink transition-colors">
+            <ChevronRight size={14} className="transition-transform group-open:rotate-90" aria-hidden="true" />
+            Reference and history
+          </summary>
+          <div className="mt-5 flex flex-col gap-5">
         {/* ---- per-platform, measured or inferred ------------------------ */}
         <Card label="How you sound in each place">
           {contexts.length === 0 ? (
@@ -652,6 +661,8 @@ export default async function VoicePage({ params, searchParams }: PageProps<"/w/
             </li>
           </ul>
         </Card>
+          </div>
+        </details>
       </div>
     </DocPage>
   );
