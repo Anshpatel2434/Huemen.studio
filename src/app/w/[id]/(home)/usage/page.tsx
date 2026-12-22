@@ -20,15 +20,18 @@ export default async function UsagePage({ params }: PageProps<"/w/[id]/usage">) 
   const stats: [string, string][] = [
     ["Text generations", String(u.textThisMonth)],
     ["Images", String(u.imagesThisMonth)],
-    ["Failed calls", String(u.errorsThisMonth)],
-    ["Active users", String(u.activeUsers)],
+    // Failed-call and active-user counts help an admin; to a client they are a row of zeros.
+    ...(staff
+      ? ([["Failed calls", String(u.errorsThisMonth)], ["Active users", String(u.activeUsers)]] as [string, string][])
+      : []),
     ["Last activity", u.lastActivity ? new Date(u.lastActivity).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "–"],
   ];
+  const statCols = staff ? "md:grid-cols-5" : "md:grid-cols-3";
 
   return (
     <DocPage back={`/w/${id}`} backLabel="Projects" eyebrow="Usage" title="Usage" accent="this month." sub="Every draft, check, rewrite and suggestion counts here. Your coach or admin sets the monthly limit." width={1000}>
       <div className="border-t border-hairline pt-6">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className={`grid grid-cols-2 ${statCols} gap-4`}>
           {stats.map(([k, v]) => (
             <div key={k}>
               <p className="text-xs text-ink-muted">{k}</p>
@@ -44,12 +47,16 @@ export default async function UsagePage({ params }: PageProps<"/w/[id]/usage">) 
           <span className="text-xs text-ink-faint">peak {max}</span>
         </div>
         <div className="mt-5 h-40 flex items-end gap-1.5">
-          {u.daily.map((d) => (
-            <div key={d.day} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
-              <span className="text-xs text-ink-faint opacity-0 group-hover:opacity-100 tabular-nums">{d.n}</span>
-              <div className="w-full rounded-t-xs bg-accent group-hover:brightness-125 transition-all" style={{ height: `${(d.n / max) * 100}%`, minHeight: d.n ? 3 : 1, opacity: d.n ? 1 : 0.2 }} />
-            </div>
-          ))}
+          {u.daily.map((d, i) => {
+            // Ink carries the series; the accent marks only today's bar.
+            const today = i === u.daily.length - 1;
+            return (
+              <div key={d.day} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+                <span className="text-xs text-ink-faint opacity-0 group-hover:opacity-100 tabular-nums">{d.n}</span>
+                <div className={`w-full rounded-t-xs transition-all group-hover:brightness-110 ${today ? "bg-accent" : "bg-ink"}`} style={{ height: `${(d.n / max) * 100}%`, minHeight: d.n ? 3 : 1, opacity: d.n ? 1 : 0.2 }} />
+              </div>
+            );
+          })}
         </div>
         <div className="mt-2 flex justify-between text-xs text-ink-faint"><span>{u.daily[0]?.day}</span><span>{u.daily[u.daily.length - 1]?.day}</span></div>
       </div>
