@@ -7,6 +7,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { expectBrain } from "./brain-fixtures";
 import {
   INFOGRAPHIC_KINDS, KIND_LAYOUT, LIMITS, listIsTwoColumn, needsNumbers,
   parseInfographic, unsupportedFigures, type Infographic,
@@ -21,10 +22,10 @@ describe("the kinds are his, not ours", () => {
     expect([...INFOGRAPHIC_KINDS].sort()).toEqual(
       ["chart", "comparison", "framework", "list", "process", "stat", "timeline"].sort(),
     );
-    const card = src("sahil_gandhi_files/System Brain/System Brain/06-formats/infographic.md");
-    for (const k of ["Stat card", "Chart", "Comparison", "Process", "Timeline", "List", "Framework"]) {
-      expect(card).toContain(k);
-    }
+    expectBrain(
+      "sahil_gandhi_files/System Brain/System Brain/06-formats/infographic.md",
+      "Stat card", "Chart", "Comparison", "Process", "Timeline", "List", "Framework",
+    );
   });
 
   it("keeps his layout line for each", () => {

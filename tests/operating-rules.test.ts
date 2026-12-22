@@ -8,6 +8,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { expectBrain } from "./brain-fixtures";
 import {
   findGaps, gapList, hedgedFigures, readyToPublish, sayGaps, SIX_WAYS, uniqueGaps,
 } from "@/lib/brand/gaps";
@@ -21,7 +22,7 @@ describe("when a fact is missing: the gap is the correct output", () => {
   const piece = "We started in [NEEDS: the year the practice started] and grew.";
 
   it("reads his marker, in his format", () => {
-    expect(src(`${RULES}/when-a-fact-is-missing.md`)).toContain("[NEEDS: the year the practice started]");
+    expectBrain(`${RULES}/when-a-fact-is-missing.md`, "[NEEDS: the year the practice started]");
     expect(findGaps(piece)).toEqual([
       { kind: "needs", need: "the year the practice started", marker: "[NEEDS: the year the practice started]" },
     ]);
@@ -50,7 +51,7 @@ describe("when a fact is missing: the gap is the correct output", () => {
   });
 
   it("lists every gap at the end, which is his rule", () => {
-    expect(src(`${RULES}/when-a-fact-is-missing.md`)).toContain("List every gap again at the end of the piece");
+    expectBrain(`${RULES}/when-a-fact-is-missing.md`, "List every gap again at the end of the piece");
     const list = gapList("[NEEDS: a year] and [CONFIRM: may Dana be named?]");
     expect(list[0]).toContain("Still needed before this can go out (2)");
     expect(list).toContain("  - a year");
@@ -58,7 +59,7 @@ describe("when a fact is missing: the gap is the correct output", () => {
   });
 
   it("marks a piece with a gap as not ready to publish", () => {
-    expect(src(`${RULES}/no-fabrication.md`)).toContain("marked as not ready to publish");
+    expectBrain(`${RULES}/no-fabrication.md`, "marked as not ready to publish");
     expect(readyToPublish(piece)).toBe(false);
     expect(readyToPublish("We started in 2014 and grew.")).toBe(true);
   });
@@ -105,7 +106,7 @@ describe("when a fact is missing: the gap is the correct output", () => {
 
 describe("judgement is not measurement", () => {
   it("says which each check is, because his rule says each must", () => {
-    expect(src(`${RULES}/judgement-is-not-measurement.md`)).toContain("A check is either measured or read");
+    expectBrain(`${RULES}/judgement-is-not-measurement.md`, "A check is either measured or read");
     for (const q of QUESTIONS) expect(QUESTION_KIND[q]).toBe("read");
     expect(READ_NOTE).toContain("read, not measured");
   });
@@ -121,7 +122,7 @@ describe("judgement is not measurement", () => {
 describe("when they ask for a change: twice, then the person", () => {
   it("keeps his number", () => {
     expect(RETURN_LIMIT).toBe(2);
-    expect(src(`${RULES}/when-they-ask-for-a-change.md`)).toContain("Two rounds is normal");
+    expectBrain(`${RULES}/when-they-ask-for-a-change.md`, "Two rounds is normal");
     expect(canReturnAgain(0)).toBe(true);
     expect(canReturnAgain(1)).toBe(true);
     expect(canReturnAgain(2)).toBe(false);
@@ -139,8 +140,7 @@ describe("when they ask for a change: twice, then the person", () => {
 
 describe("the rule he parked stays parked", () => {
   it("is not enforced, because he said not to", () => {
-    const parked = src(`${RULES}/no-hidden-persuasion.md`);
-    expect(parked).toContain("we'll test it before we add it, ignore it for now");
+    expectBrain(`${RULES}/no-hidden-persuasion.md`, "we'll test it before we add it, ignore it for now");
     // Nothing in the app implements it. If that changes, it should be a
     // decision someone took on purpose, not a drift.
     expect(src("docs/operating-rules.md")).toContain("Parked by him");

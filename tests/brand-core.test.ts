@@ -7,6 +7,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { expectBrain } from "./brain-fixtures";
 import {
   allLines, confirmedShare, coreLines, DECISION_SUBJECTS, EMPTY_CORE, MARKS,
   MAX_HARD_RULES, missing, openLines, parseCore, parseLine, PROMISES, reliable,
@@ -22,8 +23,7 @@ const said = (text: string, mark: "passed" | "candidate" = "candidate") =>
 describe("the shape is his", () => {
   it("carries his four sentences, in his order, each with its own test", () => {
     expect(SENTENCES.map((s) => s.key)).toEqual(["aim", "belief", "means", "never"]);
-    const card = src(`${TPL}/CORE.md`);
-    for (const s of SENTENCES) expect(card).toContain(s.stem);
+    expectBrain(`${TPL}/CORE.md`, ...SENTENCES.map((s) => s.stem));
     // The tests are attached to the sentences he attached them to.
     expect(SENTENCES.find((s) => s.key === "belief")!.test).toBe("opposites");
     expect(SENTENCES.find((s) => s.key === "means")!.test).toBe("observable");
@@ -34,15 +34,14 @@ describe("the shape is his", () => {
   it("keeps his numbers: never more than seven hard rules, three promises", () => {
     expect(MAX_HARD_RULES).toBe(7);
     expect(PROMISES).toBe(3);
-    expect(src(`${TPL}/CORE.md`)).toContain("Never more than seven");
+    expectBrain(`${TPL}/CORE.md`, "Never more than seven");
     const over = parseCore({ hardRules: Array.from({ length: 12 }, (_, i) => said(`rule ${i}`)) });
     expect(over.hardRules).toHaveLength(MAX_HARD_RULES);
     expect(parseCore({ promises: Array.from({ length: 9 }, () => said("p")) }).promises).toHaveLength(PROMISES);
   });
 
   it("holds his six decision subjects", () => {
-    const card = src(`${TPL}/decisions/decisions.md`);
-    for (const s of DECISION_SUBJECTS) expect(card).toContain(s);
+    expectBrain(`${TPL}/decisions/decisions.md`, ...DECISION_SUBJECTS);
     expect(DECISION_SUBJECTS).toHaveLength(6);
   });
 });
@@ -50,7 +49,7 @@ describe("the shape is his", () => {
 describe("the mark is the point", () => {
   it("has his three marks, weakest first", () => {
     expect([...MARKS]).toEqual(["needs", "candidate", "passed"]);
-    expect(src(`${TPL}/CORE.md`)).toContain("Only passed lines may be relied on in a piece");
+    expectBrain(`${TPL}/CORE.md`, "Only passed lines may be relied on in a piece");
   });
 
   it("will not let a line claim passed without naming the test and who ran it", () => {
@@ -155,7 +154,7 @@ describe("who may be named", () => {
   });
 
   it("is the same list the Judge's safety question reads", () => {
-    expect(src(`${TPL}/relationships/who-may-be-named.md`)).toContain("The Judge's question 2 reads this file");
+    expectBrain(`${TPL}/relationships/who-may-be-named.md`, "The Judge's question 2 reads this file");
   });
 });
 

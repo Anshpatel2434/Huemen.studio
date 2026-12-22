@@ -7,6 +7,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { BRAIN_PRESENT } from "./brain-fixtures";
 import {
   CANVAS_FLOOR, FLOOR_CANVAS_WIDTH, PAGE_FLOOR, checkCanvasFloor, checkPageFloor, sendsItBack,
 } from "@/lib/visual/legibility";
@@ -58,7 +59,8 @@ describe("his legibility floor, as numbers", () => {
     expect(f.filter((x) => x.severity === "fail")).toHaveLength(2);
   });
 
-  it("is the file he wrote it in", () => {
+  // His file is gitignored (public repo), so this check is skipped where it is absent.
+  it.skipIf(!BRAIN_PRESENT)("is the file he wrote it in", () => {
     const floor = src("sahil_gandhi_files/System Brain/System Brain/07-visual-system/legibility-floor.md");
     expect(floor).toContain("24");
     expect(floor).toContain("4.5");
