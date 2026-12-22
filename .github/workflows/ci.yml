@@ -15,7 +15,7 @@ jobs:
         image: postgres:18
         env:
           POSTGRES_USER: huemen
-          POSTGRES_PASSWORD: hueman
+          POSTGRES_PASSWORD: huemen
           POSTGRES_DB: huemen
         ports:
           - 5432:5432
