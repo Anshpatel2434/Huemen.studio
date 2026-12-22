@@ -1,42 +1,17 @@
 import Link from "next/link";
-import { Pencil, Sparkles, AlertTriangle, FileImage, ChevronRight, CheckCircle2 } from "lucide-react";
+import { Pencil, FileImage, ChevronRight, CheckCircle2 } from "lucide-react";
 import { workspaceScope } from "@/lib/auth/workspace";
-import { loadBriefAnswers, loadFoundation } from "@/lib/data/foundation";
+import { loadFoundation } from "@/lib/data/foundation";
 import { loadPackForWorkspace } from "@/lib/data/voice-pack";
 import { voiceAttributes } from "@/lib/voice/core-card";
 import { getWorkspace } from "@/lib/data/workspaces";
-import { listPillars } from "@/lib/data/planning";
 import { loadBrandContext } from "@/lib/context/context-loader";
 import { listAssets } from "@/lib/data/assets";
 import { listOffers } from "@/lib/data/planning";
-import { Meter, Alert } from "@/components/ui";
-import { HueStrip } from "@/components/composites";
+import { Alert } from "@/components/ui";
 import { btnClass } from "@/components/btn";
 import { BriefToc } from "../toc";
-import { MIN_SEEDS } from "@/lib/brief/questions";
 import { asSentence } from "../sentence";
-
-/** Step 1's "what's next" card: brief → questions → generate pillars. */
-function StepCard({ base, completeness, degraded, answered, pillars }: { base: string; completeness: number; degraded: boolean; answered: number; pillars: number }) {
-  // Pillars belong to the workspace, so the question is whether any exist yet.
-  const done = pillars > 0;
-  return (
-    <div className="bg-field rounded-xl p-4">
-      <p className="label-mono text-ink-faint">Onboarding · Brief</p>
-      <ul className="mt-3 flex flex-col gap-2 text-sm">
-        <li className="flex items-center gap-2">{!degraded ? <CheckCircle2 size={14} className="text-ok" /> : <AlertTriangle size={14} className="text-warn" />} Brief {completeness}% complete</li>
-        <li className="flex items-center gap-2">{answered >= MIN_SEEDS ? <CheckCircle2 size={14} className="text-ok" /> : <AlertTriangle size={14} className="text-ink-faint" />} {answered} strategy answers</li>
-        <li className="flex items-center gap-2">{done ? <CheckCircle2 size={14} className="text-ok" /> : <AlertTriangle size={14} className="text-ink-faint" />} Pillars generated</li>
-      </ul>
-      {done ? (
-        <Link href={`${base}/pillars`} className={`${btnClass("primary", "sm")} w-full mt-4`}>Go to Pillars →</Link>
-      ) : (
-        <Link href={`${base}/questions`} className={`${btnClass("primary", "sm")} w-full mt-4`}>Answer questions →</Link>
-      )}
-      <p className="text-xs text-ink-faint mt-2">Pillars are generated from the brief plus your answers.</p>
-    </div>
-  );
-}
 
 export const metadata = { title: "Brief" };
 
@@ -54,9 +29,9 @@ export default async function BriefPage({ params, searchParams }: PageProps<"/w/
   const { id } = await params;
   const { saved } = await searchParams;
   const { scope } = await workspaceScope(id);
-  const [f, ctx, assets, offers, answers, pillars, ws, pack] = await Promise.all([
+  const [f, ctx, assets, offers, ws, pack] = await Promise.all([
     loadFoundation(scope), loadBrandContext(scope), listAssets(scope), listOffers(scope),
-    loadBriefAnswers(scope), listPillars(scope), getWorkspace(scope), loadPackForWorkspace(scope),
+    getWorkspace(scope), loadPackForWorkspace(scope),
   ]);
   // The brief's own tone field, or the words picked in onboarding, which are
   // what most people actually set.
@@ -64,7 +39,6 @@ export default async function BriefPage({ params, searchParams }: PageProps<"/w/
   const base = `/w/${id}/brand`;
   const plan = `/w/${id}/plan`;
   const edit = `${base}/edit`;
-  const answered = answers.length;
   const chapters = f.chapters.filter((c) => c.body.trim());
   const samples = f.samplePosts.split("\n").map((s) => s.trim()).filter(Boolean);
   const palette = csv(f.palette);
@@ -83,18 +57,16 @@ export default async function BriefPage({ params, searchParams }: PageProps<"/w/
     <div className="h-full overflow-y-auto" id="brief-scroll">
       <div className="page py-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-12">
         <article className="min-w-0 max-w-[720px]">
-          {/* Banner */}
-          <div className="relative overflow-hidden bg-paper border border-hairline rounded-md px-6 py-5 flex items-center gap-4">
-            <HueStrip count={8} className="absolute inset-x-0 top-0 !rounded-none" />
-            <div className="flex-1 min-w-0">
-              <p className="text-base font-medium">Brand brief</p>
-              <p className="text-sm text-ink-muted mt-0.5">Every draft and visual is generated from this. Keep it current.</p>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="label-mono text-ink-faint">Brand brief · <span className={`tabular-nums ${ctx.degraded ? "text-warn" : ""}`}>{ctx.completeness}% complete</span></p>
+              <h1 className="text-3xl leading-tight mt-2">{ws?.name ?? "Your brand"}</h1>
+              <p className="text-sm text-ink-muted mt-1 max-w-prose">Every draft and visual is generated from this. Keep it current.</p>
             </div>
-            <div className="w-40 hidden sm:block">
-              <div className="flex justify-between text-xs text-ink-faint mb-1"><span>Complete</span><span className="tabular-nums">{ctx.completeness}%</span></div>
-              <Meter value={ctx.completeness} tone={ctx.degraded ? "accent" : "ink"} />
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <Link href={`${base}/intake`} className={btnClass("ghost", "sm")}>Paste notes</Link>
+              <Link href={edit} className={btnClass("secondary", "sm")}><Pencil size={13} /> Edit brief</Link>
             </div>
-            <span className="w-11 h-11 rounded-full text-white flex items-center justify-center shrink-0" style={{ background: "var(--hue-violet)" }}><Sparkles size={17} /></span>
           </div>
 
           {saved && (
@@ -106,14 +78,6 @@ export default async function BriefPage({ params, searchParams }: PageProps<"/w/
               The studio will still draft, but it will say so. Missing: {ctx.warnings.slice(0, 3).join(" ")}
             </Alert>
           )}
-
-          <div className="flex flex-wrap items-start justify-between gap-4 mt-10">
-            <h1 className="text-3xl leading-tight">{ws?.name ?? "Your brand"}</h1>
-            <div className="flex flex-wrap gap-2">
-              <Link href={`${base}/intake`} className={btnClass("ghost", "sm")}>Paste notes</Link>
-              <Link href={edit} className={btnClass("secondary", "sm")}><Pencil size={13} /> Edit brief</Link>
-            </div>
-          </div>
 
           <section id="what" className="scroll-mt-6 mt-8">
             <h2 className="text-2xl">What they do</h2>
@@ -232,7 +196,6 @@ export default async function BriefPage({ params, searchParams }: PageProps<"/w/
         </article>
 
         <div className="hidden lg:flex flex-col gap-6 sticky top-10 self-start">
-          <StepCard base={base} completeness={ctx.completeness} degraded={ctx.degraded} answered={answered} pillars={pillars.length} />
           <BriefToc sections={sections} />
         </div>
       </div>
